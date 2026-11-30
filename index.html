@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Work Planner + TimeSheet</title>
+<style>
+:root{--bg:#edf3f8;--navy:#153b60;--line:#b9c7d5;--pre:#00a651;--service:#7030a0;--update:#0070c0;--ot:#ef0000;--holiday:#fff200;--rh:42px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Segoe UI,Tahoma,sans-serif;color:#172536}
+.app{padding:12px;max-width:2000px;margin:auto}
+.loadingBar{height:3px;background:#dce8f5;overflow:hidden;border-radius:99px;margin-bottom:8px;display:none}
+.loadingBar.show{display:block}
+.loadingBar i{display:block;height:100%;width:40%;background:#0f6cbd;animation:slide 1.1s infinite ease-in-out}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:20px;margin:0}
+.top p{font-size:12px;color:#68798b;margin:3px 0}
+.btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,select,input,.filebtn{font:inherit;border:1px solid #c4d0dc;background:#fff;border-radius:8px;padding:7px 10px;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+.primary{background:#0f6cbd;color:#fff;border-color:#0f6cbd}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:9px 0}
+.card{background:#fff;border:1px solid #d7e1ea;border-radius:9px;padding:9px}
+.card small{color:#718092;display:block}
+.card b{display:block;font-size:18px;margin-top:2px}
+.syncCard{position:relative}
+.syncBadge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin-top:3px}
+.dot{width:9px;height:9px;border-radius:50%;background:#9aa8b6;display:inline-block}
+.dot.ok{background:#10b981}
+.dot.busy{background:#f59e0b}
+.dot.warn{background:#ef4444}
+.syncMeta{font-size:11px;color:#718092;margin-top:4px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.syncMeta a{color:#0f6cbd;text-decoration:none;font-weight:600}
+.syncMeta a:hover{text-decoration:underline}
+.banner{background:#fff8db;border:1px solid #f0d77a;color:#6b5200;padding:8px 12px;border-radius:9px;font-size:12px;margin-bottom:9px;display:none;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.banner.show{display:flex}
+.panel{background:#fff;border:1px solid #d4dfe9;border-radius:12px;overflow:hidden;box-shadow:0 6px 20px #153b6010}
+.bar{background:var(--navy);color:#fff;padding:8px 11px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.wrap{overflow:auto;max-height:78vh}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:max-content}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0}
+.label{width:150px;min-width:150px;position:sticky;left:0;z-index:4;background:#f8fafc;padding:5px!important;text-align:left;font-size:12px}
+.head{z-index:9!important;background:var(--navy)!important;color:#fff}
+.day{position:sticky;top:0;z-index:5;background:#f8fafc;height:54px;text-align:center}
+.day small{display:block;color:#667}
+.dayTotal{display:block;margin-top:3px;font-size:12px;font-weight:700;color:#0f6cbd}
+.weekend .dayTotal,.holiday .dayTotal{color:#222}
+.weekend{background:#929292!important}
+.holiday{background:var(--holiday)!important;color:#222!important}
+.cell{height:var(--rh);padding:3px!important;vertical-align:top}
+.task{position:relative;min-height:calc(var(--rh) - 8px);padding:5px 23px 5px 6px;border-radius:5px;font-size:11px;outline:none;background:#f4f8fb;border-left:4px solid currentColor;word-break:break-word}
+.pre{color:var(--pre)}.service{color:var(--service)}.update{color:var(--update)}.ot{color:var(--ot)}
+.x{position:absolute;right:3px;top:3px;width:18px;height:18px;padding:0;border:0;border-radius:50%;color:#b00000;font-weight:700;background:transparent}
+.rowbox{display:flex;justify-content:space-between;align-items:center}
+.delrow{padding:0 5px;border:0;color:#c00;background:transparent}
+.status td{height:31px;padding:3px!important}
+.status select{width:100%;border:0;background:transparent;font-weight:650}
+.divider td{height:6px;background:#263d52}
+.tshead th{background:var(--navy);color:#fff;padding:6px!important}
+.ts{display:grid;grid-template-columns:88px 1fr;min-height:32px;background:#a5e177;border-left:4px solid currentColor;font-size:10px}
+.ts.service{background:#eadffa}.ts.update{background:#dceeff}.ts.ot{background:#fff36d}
+.tm,.desc{padding:6px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm{font-weight:700;border-right:1px solid #9dbd85}
+.resize{position:absolute;right:-4px;top:0;width:8px;height:100%;cursor:col-resize;z-index:10}
+.side{position:fixed;right:0;top:44%;display:flex;flex-direction:column;gap:5px;z-index:25}
+.side button{width:34px;padding:8px 3px;border-radius:8px 0 0 8px}
+.drawer,.notes{position:fixed;right:-450px;top:0;width:430px;max-width:96vw;height:100%;background:#fff;z-index:40;padding:18px;overflow:auto;box-shadow:-10px 0 30px #0003;transition:.25s}
+.drawer.open,.notes.open{right:0}
+.notes{top:70px;height:72vh;width:350px;border-radius:12px 0 0 12px}
+.notes textarea{width:100%;height:calc(100% - 45px);padding:10px;resize:none;border:1px solid #c8d3de;border-radius:8px}
+.shade{display:none;position:fixed;inset:0;background:#0005;z-index:30}
+.shade.open{display:block}
+.field{margin:10px 0}
+.field label{display:block;font-size:12px;font-weight:700;margin-bottom:3px}
+.field input,.field textarea,.field select{width:100%;padding:7px;border:1px solid #c6d2dd;border-radius:7px}
+.field small{display:block;color:#68798b;font-size:11px;margin-top:3px}
+.two{display:grid;grid-template-columns:1fr 55px;gap:6px}
+.hlist{max-height:170px;overflow:auto;border:1px solid #d5dee7;border-radius:7px}
+.hi{display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid #eee;font-size:12px}
+.box{background:#f5f9fd;border:1px solid #d4e3f2;border-radius:9px;padding:10px;margin:10px 0}
+@media(max-width:900px){.top{flex-direction:column;align-items:flex-start}.cards{grid-template-columns:repeat(2,1fr)}}
+@media print{.side,.btns,.banner,.loadingBar{display:none!important}.wrap{max-height:none!important;overflow:visible!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="loadingBar show" id="loadingBar"><i></i></div>
+  <header class="top">
+    <div>
+      <h1 id="title">Daily Work Planner + TimeSheet</h1>
+      <p id="sub">กำลังโหลดข้อมูลจาก Google Sheet...</p>
+    </div>
+    <div class="btns">
+      <button id="prev">‹ ก่อนหน้า</button>
+      <button id="today">สัปดาห์นี้</button>
+      <button id="next">ถัดไป ›</button>
+      <select id="year"></select>
+      <select id="weekno"></select>
+      <button id="go" class="primary">ไป</button>
+      <button id="reloadBtn" title="โหลดข้อมูลล่าสุดจาก Google Sheet">⟳ ซิงค์ล่าสุด</button>
+      <button onclick="print()">พิมพ์/PDF</button>
+      <button id="addrow">+ เพิ่มแถว</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner">
+    <span id="bannerText"></span>
+    <button id="bannerCfg" class="primary" style="padding:4px 9px;font-size:12px">ตั้งค่าการเชื่อมต่อ</button>
+  </div>
+
+  <section class="cards">
+    <div class="card"><small>ชั่วโมงงานปกติ (สัปดาห์นี้)</small><b id="normal">0.0</b></div>
+    <div class="card"><small>ชั่วโมง OT (สัปดาห์นี้)</small><b id="oth">0.0</b></div>
+    <div class="card"><small>จำนวนงาน (สัปดาห์นี้)</small><b id="count">0</b></div>
+    <div class="card"><small>ช่วงวันที่</small><b id="range" style="font-size:13px">-</b></div>
+    <div class="card syncCard">
+      <small>ฐานข้อมูล Google Sheet (ซิงค์อัตโนมัติ)</small>
+      <div class="syncBadge"><span class="dot busy" id="syncDot"></span><span id="syncText">กำลังโหลด...</span></div>
+      <div class="syncMeta">
+        <span id="syncTime">-</span>
+        <a id="sheetLink" target="_blank" rel="noopener">เปิดชีต ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="panel">
+    <div class="bar">
+      <b>แผนงานรายสัปดาห์</b>
+      <span style="font-size:11px">เริ่มวันจันทร์ • เสาร์และอาทิตย์อยู่ด้านขวา • ดับเบิลคลิกช่องว่างเพื่อเพิ่มงาน • ลากเส้นหัววันที่เพื่อปรับความกว้าง</span>
+    </div>
+    <div class="wrap"><table id="grid"></table></div>
+  </main>
+</div>
+
+<div class="side">
+  <button id="noteBtn" title="Note ประจำสัปดาห์">📝</button>
+  <button id="setBtn" title="ตั้งค่า & เชื่อมต่อ Google Sheet">⚙</button>
+</div>
+<div class="shade" id="shade"></div>
+
+<aside class="drawer" id="drawer">
+  <h2>ตั้งค่า & การเชื่อมต่อ</h2>
+
+  <div class="box">
+    <h3 style="margin:0 0 8px;font-size:14px">การเชื่อมต่อ Google Sheet</h3>
+    <div class="field">
+      <label>Apps Script Web App URL (อ่าน + บันทึก 2 ทาง)</label>
+      <input id="apiUrlIn" placeholder="https://script.google.com/macros/s/.../exec">
+      <small>เชื่อมต่ออัตโนมัติกับฐานข้อมูลกลาง Google Sheet เดียวกันทุกเครื่อง</small>
+    </div>
+    <div class="field">
+      <label>API Token (ถ้าตั้งค่าไว้ใน Apps Script)</label>
+      <input id="apiTokenIn" type="password" placeholder="เว้นว่างไว้หากไม่ได้ตั้ง Token">
+    </div>
+    <div class="field">
+      <label>Google Spreadsheet ID</label>
+      <input id="sheetIdIn">
+    </div>
+    <div class="btns">
+      <button id="saveConn" class="primary">บันทึกการเชื่อมต่อและโหลดใหม่</button>
+      <button id="forcePush">ส่งข้อมูลขึ้น Sheet ทันที</button>
+    </div>
+  </div>
+
+  <div class="field"><label>ชื่อหน้าเว็บ</label><input id="titlein"></div>
+  <div class="field"><label>คำอธิบาย</label><input id="subin"></div>
+  <div class="field"><label>ความสูงแถว</label><input type="range" id="rowh" min="32" max="100" step="2"></div>
+  <div id="colors"></div>
+
+  <hr>
+  <h3>Master วันหยุด</h3>
+  <div class="field">
+    <input type="date" id="hdate">
+    <input id="hname" placeholder="ชื่อวันหยุด" style="margin-top:5px">
+    <button id="hadd" class="primary" style="width:100%;margin-top:5px">เพิ่ม / อัปเดตวันหยุด</button>
+  </div>
+  <div class="hlist" id="hlist"></div>
+
+  <div class="btns" style="margin-top:12px">
+    <button id="export">Export JSON</button>
+    <label class="filebtn">Import JSON<input hidden type="file" id="import"></label>
+    <button id="reloadDrawer">ดึงข้อมูลล่าสุดจาก Sheet</button>
+    <button id="close" class="primary">เสร็จสิ้น</button>
+  </div>
+</aside>
+
+<aside class="notes" id="notes">
+  <div class="btns" style="justify-content:space-between">
+    <b>Note ประจำสัปดาห์</b>
+    <button id="closeNote">×</button>
+  </div>
+  <textarea id="noteText" placeholder="บันทึกข้อมูลประจำสัปดาห์..."></textarea>
+</aside>
+
+<script>
+const DEFAULT_CONFIG = {
+  SHEET_ID: '1f85CD9QXFnirT3T8fDTsqa0cevnwlcRIQhivNpv8nAs',
+  API_URL: 'https://script.google.com/macros/s/AKfycbx-8LQ1N27W634264Do3gkVq-7O2kV_T_vXI8WlvC74uBT2SLY4mdBu5UXvoo_dO-x0Ww/exec',
+  API_TOKEN: ''
+};
+
+const CFG_KEY = 'plannerSheetsConnV1';
+const CACHE_KEY = 'plannerSheetsCacheV1';
+
+const EMPTY_DEF = {
+  start: '2026-11-02',
+  schedule: { workStart: 480, lunchStart: 720, lunchEnd: 780 },
+  rows: [
+    { name: 'Pre-Screen 1', type: 'pre' },
+    { name: 'Pre-Screen 2', type: 'pre' },
+    { name: 'Pre-Screen 3', type: 'pre' },
+    { name: 'Pre-Screen 4', type: 'pre' },
+    { name: 'Service 1', type: 'service' },
+    { name: 'Service 2', type: 'service' },
+    { name: 'Update 1', type: 'update' },
+    { name: 'Update 2', type: 'update' },
+    { name: 'Update 3', type: 'update' },
+    { name: 'Update 4', type: 'update' },
+    { name: 'OT 1', type: 'ot' },
+    { name: 'OT 2', type: 'ot' }
+  ],
+  data: {},
+  status: {},
+  holidays: {},
+  notes: {},
+  widths: [190, 190, 190, 190, 190, 84, 84],
+  theme: {
+    bg: '#edf3f8',
+    navy: '#153b60',
+    pre: '#00a651',
+    service: '#7030a0',
+    update: '#0070c0',
+    ot: '#ef0000',
+    holiday: '#fff200'
+  },
+  sizes: { row: 42 },
+  texts: {
+    title: 'Daily Work Planner + TimeSheet',
+    sub: 'ข้อมูลแผนงานปี 2026 จาก Excel • เริ่ม 08.00 น. • พัก 12.00-13.00 น.'
+  }
+};
+
+const params = new URLSearchParams(location.search);
+let storedCfg = {};
+try { storedCfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch (_) {}
+
+const CFG = {
+  SHEET_ID: params.get('sheet') || storedCfg.SHEET_ID || DEFAULT_CONFIG.SHEET_ID,
+  API_URL: params.get('api') || storedCfg.API_URL || DEFAULT_CONFIG.API_URL,
+  API_TOKEN: params.get('token') || storedCfg.API_TOKEN || DEFAULT_CONFIG.API_TOKEN
+};
+
+let S = structuredClone(EMPTY_DEF);
+try {
+  const cached = JSON.parse(localStorage.getItem(CACHE_KEY + '_' + CFG.SHEET_ID) || 'null');
+  if (cached && cached.rows) S = mergeState(cached);
+} catch (_) {}
+
+let saveTimer = null;
+let isSyncing = false;
+let hasUnsaved = false;
+
+window.addEventListener('beforeunload', e => {
+  if (hasUnsaved || isSyncing) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+const $ = x => document.querySelector(x);
+const pad = n => String(n).padStart(2, '0');
+const fmt = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const date = s => new Date(s + 'T00:00:00');
+const add = (s, n) => { const d = date(s); d.setDate(d.getDate() + n); return fmt(d); };
+const monday = v => {
+  const d = v instanceof Date ? new Date(v) : date(v);
+  const n = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - n);
+  return fmt(d);
+};
+const days = () => Array.from({ length: 7 }, (_, i) => add(S.start, i));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function mergeState(incoming) {
+  const base = structuredClone(EMPTY_DEF);
+  return {
+    ...base,
+    ...incoming,
+    schedule: { ...base.schedule, ...(incoming.schedule || {}) },
+    theme: { ...base.theme, ...(incoming.theme || {}) },
+    sizes: { ...base.sizes, ...(incoming.sizes || {}) },
+    texts: { ...base.texts, ...(incoming.texts || {}) },
+    rows: Array.isArray(incoming.rows) && incoming.rows.length ? incoming.rows : base.rows,
+    widths: Array.isArray(incoming.widths) && incoming.widths.length === 7 ? incoming.widths : base.widths,
+    data: incoming.data || {},
+    status: incoming.status || {},
+    holidays: incoming.holidays || {},
+    notes: incoming.notes || {}
+  };
+}
+
+function setLoading(on) {
+  $('#loadingBar').classList.toggle('show', !!on);
+}
+
+function computeLocalMeta() {
+  const dates = Object.keys(S.data || {}).filter(d => Object.keys(S.data[d] || {}).length > 0);
+  let taskCount = 0;
+  dates.forEach(d => {
+    Object.values(S.data[d] || {}).forEach(v => { if (String(v || '').trim()) taskCount++; });
+  });
+  return { taskCount, dateCount: dates.length };
+}
+
+function setSyncUI(kind, text, subText) {
+  $('#syncDot').className = 'dot ' + (kind || '');
+  $('#syncText').textContent = text;
+  if (subText !== undefined) $('#syncTime').textContent = subText;
+  $('#sheetLink').href = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(CFG.SHEET_ID) + '/edit';
+}
+
+function showBanner(msg) {
+  if (!msg) {
+    $('#banner').classList.remove('show');
+    return;
+  }
+  $('#bannerText').textContent = msg;
+  $('#banner').classList.add('show');
+}
+
+function st(d) {
+  if (S.holidays[d]) return 'Annual Holiday';
+  const w = date(d).getDay();
+  return S.status[d] || (w === 0 || w === 6 ? 'Weekend' : 'Working');
+}
+function off(d) { return ['Weekend', 'Annual Holiday', 'Leave'].includes(st(d)); }
+function hrs(v) {
+  let m = String(v || '').match(/^([\d.]+)\s*hr/i);
+  if (m) return +m[1];
+  m = String(v || '').match(/^([\d.]+)\//);
+  return m ? +m[1] : 0;
+}
+function clk(m) { return pad(Math.floor(m / 60)) + '.' + pad(m % 60) + 'น.'; }
+function sched(d) {
+  if (off(d)) return {};
+  const ws = Number(S.schedule?.workStart || 480);
+  const ls = Number(S.schedule?.lunchStart || 720);
+  const le = Number(S.schedule?.lunchEnd || 780);
+  let c = ws, o = {};
+  for (const r of S.rows) {
+    const v = S.data[d]?.[r.name];
+    const u = Math.round(hrs(v) * 60);
+    if (!v || !u) continue;
+    if (c === ls) c = le;
+    const a = c;
+    c = c < ls && c + u > ls ? le + u - (ls - c) : c + u;
+    o[r.name] = [a, c];
+  }
+  return o;
+}
+
+function cacheLocal() {
+  try { localStorage.setItem(CACHE_KEY + '_' + CFG.SHEET_ID, JSON.stringify(S)); } catch (_) {}
+}
+
+function save(syncRemote = true) {
+  cacheLocal();
+  if (!syncRemote) return;
+  if (!CFG.API_URL) {
+    setSyncUI('warn', 'โหมดอ่านอย่างเดียว / ออฟไลน์', 'ยังไม่ได้ใส่ Apps Script URL');
+    return;
+  }
+  clearTimeout(saveTimer);
+  hasUnsaved = true;
+  setSyncUI('busy', 'รอซิงค์ขึ้น Sheet...', 'กำลังเตรียมบันทึก');
+  saveTimer = setTimeout(() => pushToSheets(), 650);
+}
+
+async function pushToSheets() {
+  if (!CFG.API_URL) {
+    alert('กรุณาใส่ Apps Script Web App URL ในหน้าตั้งค่า (⚙) ก่อนบันทึกขึ้น Google Sheet');
+    return;
+  }
+  clearTimeout(saveTimer);
+  isSyncing = true;
+  setLoading(true);
+  setSyncUI('busy', 'กำลังบันทึกขึ้น Google Sheet...', 'กำลังส่งข้อมูล...');
+  try {
+    const res = await fetch(CFG.API_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'saveAll', token: CFG.API_TOKEN, state: S })
+    });
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || 'บันทึกไม่สำเร็จ');
+    hasUnsaved = false;
+    const m = computeLocalMeta();
+    const t = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    setSyncUI('ok', `ซิงค์แล้ว (${m.taskCount} งาน • ${m.dateCount} วัน)`, 'บันทึกล่าสุด ' + t);
+    showBanner('');
+  } catch (err) {
+    console.error(err);
+    setSyncUI('warn', 'บันทึกไม่สำเร็จ (เก็บในเครื่องไว้แล้ว)', String(err.message || err));
+    showBanner('ไม่สามารถบันทึกขึ้น Google Sheet ได้: ' + (err.message || err));
+  } finally {
+    isSyncing = false;
+    setLoading(false);
+  }
+}
+
+async function fetchGvizTab(sheetName) {
+  const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(CFG.SHEET_ID)}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(sheetName)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const txt = await res.text();
+  const m = txt.match(/google\.visualization\.Query\.setResponse\(([\s\S]+?)\);?\s*$/);
+  if (!m) throw new Error('ชีตยังไม่ได้เปิดสิทธิ์ดูผ่านลิงก์ หรือยังไม่ได้ตั้งค่า Apps Script URL');
+  const json = JSON.parse(m[1]);
+  if (json.status === 'error') throw new Error(json.errors?.[0]?.detailed_message || 'Gviz error');
+  return (json.table.rows || []).map(r =>
+    (r.c || []).map(cell => (cell && (cell.f !== undefined && cell.f !== null ? cell.f : cell.v)) ?? '')
+  );
+}
+
+async function loadFromGviz() {
+  const [rowsRaw, tasksRaw, statusRaw, holidaysRaw, notesRaw, settingsRaw] = await Promise.all([
+    fetchGvizTab('Rows'),
+    fetchGvizTab('Tasks'),
+    fetchGvizTab('DayStatus'),
+    fetchGvizTab('Holidays'),
+    fetchGvizTab('Notes'),
+    fetchGvizTab('Settings')
+  ]);
+  const next = structuredClone(EMPTY_DEF);
+  next.rows = rowsRaw
+    .filter(r => String(r[1] || '').trim() && String(r[3]).toUpperCase() !== 'FALSE')
+    .sort((a, b) => (Number(a[0]) || 999) - (Number(b[0]) || 999))
+    .map(r => ({ name: String(r[1]).trim(), type: String(r[2] || 'update').trim() }));
+
+  next.data = {};
+  tasksRaw.forEach(r => {
+    const d = String(r[0] || '').trim(), rn = String(r[1] || '').trim(), txt = String(r[2] || '').trim();
+    if (!d || !rn || !txt) return;
+    next.data[d] ??= {};
+    next.data[d][rn] = txt;
+  });
+
+  next.status = {};
+  statusRaw.forEach(r => { if (r[0] && r[1]) next.status[String(r[0]).trim()] = String(r[1]).trim(); });
+
+  next.holidays = {};
+  holidaysRaw.forEach(r => { if (r[0] && r[1]) next.holidays[String(r[0]).trim()] = String(r[1]).trim(); });
+
+  next.notes = {};
+  notesRaw.forEach(r => { if (r[0] && r[1]) next.notes[String(r[0]).trim()] = String(r[1]); });
+
+  const wMap = { mon: 0, tue: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun: 6 };
+  settingsRaw.forEach(r => {
+    const cat = String(r[0] || '').trim(), key = String(r[1] || '').trim(), val = String(r[2] || '').trim();
+    if (cat === 'general') {
+      if (key === 'start' && val) next.start = val;
+      if (key === 'work_start_min' && val) next.schedule.workStart = Number(val) || 480;
+      if (key === 'lunch_start_min' && val) next.schedule.lunchStart = Number(val) || 720;
+      if (key === 'lunch_end_min' && val) next.schedule.lunchEnd = Number(val) || 780;
+    } else if (cat === 'texts') next.texts[key] = val;
+    else if (cat === 'sizes') next.sizes[key] = Number(val) || 42;
+    else if (cat === 'theme') next.theme[key] = val;
+    else if (cat === 'widths' && key in wMap) next.widths[wMap[key]] = Number(val) || 190;
+  });
+
+  return next;
+}
+
+async function loadFromSheets() {
+  setLoading(true);
+  setSyncUI('busy', 'กำลังโหลดจาก Google Sheet...', 'กำลังเชื่อมต่อ...');
+  try {
+    if (CFG.API_URL) {
+      const sep = CFG.API_URL.includes('?') ? '&' : '?';
+      const url = CFG.API_URL + sep + 'mode=api' + (CFG.API_TOKEN ? '&token=' + encodeURIComponent(CFG.API_TOKEN) : '');
+      const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+      const out = await res.json();
+      if (!out.ok) throw new Error(out.error || 'โหลดข้อมูลไม่สำเร็จ');
+      S = mergeState(out.state);
+      cacheLocal();
+      const m = out.meta || computeLocalMeta();
+      const t = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      setSyncUI('ok', `ซิงค์แล้ว (${m.taskCount || 0} งาน • ${m.dateCount || 0} วัน)`, 'อัปเดต ' + t);
+      showBanner('');
+      render();
+      return;
+    }
+
+    const gvizState = await loadFromGviz();
+    S = mergeState(gvizState);
+    cacheLocal();
+    const m = computeLocalMeta();
+    const t = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    setSyncUI('ok', `อ่านอย่างเดียว (${m.taskCount} งาน • ${m.dateCount} วัน)`, 'อัปเดต ' + t);
+    showBanner('กำลังใช้งานแบบอ่านอย่างเดียว — หากต้องการแก้ไขและบันทึกกลับลง Google Sheet ให้ใส่ Apps Script Web App URL ในหน้าตั้งค่า (⚙)');
+    render();
+  } catch (err) {
+    console.error(err);
+    setSyncUI('warn', 'เชื่อมต่อ Google Sheet ไม่สำเร็จ', String(err.message || err));
+    showBanner('ไม่สามารถโหลดข้อมูลจาก Google Sheet ได้: ' + (err.message || err));
+    render();
+  } finally {
+    setLoading(false);
+  }
+}
+
+function apply() {
+  Object.entries(S.theme).forEach(([k, v]) => document.documentElement.style.setProperty('--' + k, v));
+  document.documentElement.style.setProperty('--rh', (S.sizes?.row || 42) + 'px');
+  $('#title').textContent = S.texts.title;
+  $('#sub').textContent = S.texts.sub;
+}
+
+function render() {
+  S.start = monday(S.start);
+  apply();
+  const ds = days();
+  let h = '<colgroup><col style="width:150px">' + S.widths.map(w => `<col style="width:${w}px">`).join('') + '</colgroup>';
+  h += '<thead><tr><th class="label head">ประเภทงาน</th>';
+  ds.forEach((d, i) => {
+    const x = date(d), q = st(d), cl = off(d) ? (q === 'Weekend' ? 'weekend' : 'holiday') : '';
+    const sumNormal = off(d) ? '0' : S.rows.filter(r => r.type !== 'ot').reduce((sum, r) => sum + hrs(S.data[d]?.[r.name]), 0).toFixed(1);
+    h += `<th class="day ${cl}" data-i="${i}"><b>${x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</b><small>${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][x.getDay()]}${S.holidays[d] ? ' • ' + esc(S.holidays[d]) : ''}</small><span class="dayTotal">รวม ${sumNormal} ชม.</span><i class="resize"></i></th>`;
+  });
+  h += '</tr></thead><tbody>';
+
+  S.rows.forEach(r => {
+    h += `<tr><th class="label"><div class="rowbox"><span>${esc(r.name)}</span><button class="delrow" data-r="${esc(r.name)}">−</button></div></th>`;
+    ds.forEach(d => {
+      const v = S.data[d]?.[r.name] || '', q = st(d), cl = off(d) ? (q === 'Weekend' ? 'weekend' : 'holiday') : '';
+      h += `<td class="cell ${cl}" data-d="${d}" data-r="${esc(r.name)}">${v && !off(d) ? `<div class="task ${r.type}" contenteditable>${esc(v)}<button class="x" contenteditable="false">×</button></div>` : ''}</td>`;
+    });
+    h += '</tr>';
+  });
+
+  h += '<tr class="divider"><td colspan="8"></td></tr><tr class="status"><th class="label">สถานะวัน</th>';
+  ds.forEach(d => {
+    const q = st(d), cl = off(d) ? (q === 'Weekend' ? 'weekend' : 'holiday') : '';
+    h += `<td class="${cl}"><select data-d="${d}" ${S.holidays[d] ? 'disabled' : ''}>${['Working', 'Weekend', 'Annual Holiday', 'Leave'].map(x => `<option ${x === q ? 'selected' : ''}>${x}</option>`).join('')}</select></td>`;
+  });
+  h += '</tr><tr class="tshead"><th>TimeSheet</th>' + ds.map(() => '<th>TimeSheet</th>').join('') + '</tr>';
+
+  S.rows.forEach(r => {
+    h += `<tr><th class="label">${esc(r.name)}</th>`;
+    ds.forEach(d => {
+      const v = S.data[d]?.[r.name], z = sched(d)[r.name], q = st(d), cl = off(d) ? (q === 'Weekend' ? 'weekend' : 'holiday') : '';
+      h += `<td class="cell ${cl}">${v && z ? `<div class="ts ${r.type}"><span class="tm">${clk(z[0])}-${clk(z[1])}</span><span class="desc">${esc(v)}</span></div>` : ''}</td>`;
+    });
+    h += '</tr>';
+  });
+
+  h += '</tbody>';
+  $('#grid').innerHTML = h;
+  bind();
+  stats();
+  $('#range').textContent =
+    date(ds[0]).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) +
+    ' - ' +
+    date(ds[6]).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+  $('#noteText').value = S.notes[S.start] || '';
+  syncNav();
+}
+
+function bind() {
+  document.querySelectorAll('.cell[data-d]').forEach(c => {
+    c.ondblclick = () => {
+      if (!off(c.dataset.d) && !c.querySelector('.task')) {
+        S.data[c.dataset.d] ??= {};
+        S.data[c.dataset.d][c.dataset.r] = '1hr-พิมพ์รายละเอียดงาน';
+        save();
+        render();
+      }
+    };
+  });
+  document.querySelectorAll('.task').forEach(t => {
+    const c = t.parentElement;
+    t.onblur = e => {
+      if (e.relatedTarget?.classList.contains('x')) return;
+      const q = t.cloneNode(true);
+      q.querySelector('.x')?.remove();
+      const v = q.innerText.trim();
+      if (v) {
+        S.data[c.dataset.d] ??= {};
+        S.data[c.dataset.d][c.dataset.r] = v;
+      } else if (S.data[c.dataset.d]) {
+        delete S.data[c.dataset.d][c.dataset.r];
+      }
+      save();
+      render();
+    };
+    t.querySelector('.x').onclick = e => {
+      e.stopPropagation();
+      if (S.data[c.dataset.d]) delete S.data[c.dataset.d][c.dataset.r];
+      save();
+      render();
+    };
+  });
+  document.querySelectorAll('.delrow').forEach(b => {
+    b.onclick = () => {
+      if (confirm('ลบแถว "' + b.dataset.r + '" และข้อมูลงานในแถวนี้ทั้งหมด?')) {
+        const n = b.dataset.r;
+        S.rows = S.rows.filter(x => x.name !== n);
+        Object.values(S.data).forEach(d => delete d[n]);
+        save();
+        render();
+      }
+    };
+  });
+  document.querySelectorAll('.status select').forEach(x => {
+    x.onchange = () => {
+      S.status[x.dataset.d] = x.value;
+      save();
+      render();
+    };
+  });
+  document.querySelectorAll('.resize').forEach(r => {
+    r.onmousedown = e => {
+      e.preventDefault();
+      const i = +r.parentElement.dataset.i, x = e.clientX, w = S.widths[i];
+      const mv = a => {
+        S.widths[i] = Math.max(55, Math.min(500, w + a.clientX - x));
+        document.querySelectorAll('col')[i + 1].style.width = S.widths[i] + 'px';
+      };
+      const up = () => {
+        removeEventListener('mousemove', mv);
+        removeEventListener('mouseup', up);
+        save();
+      };
+      addEventListener('mousemove', mv);
+      addEventListener('mouseup', up);
+    };
+  });
+}
+
+function stats() {
+  let n = 0, o = 0, c = 0;
+  days().forEach(d => {
+    if (off(d)) return;
+    Object.entries(S.data[d] || {}).forEach(([r, v]) => {
+      if (!v) return;
+      c++;
+      S.rows.find(x => x.name === r)?.type === 'ot' ? (o += hrs(v)) : (n += hrs(v));
+    });
+  });
+  $('#normal').textContent = n.toFixed(1);
+  $('#oth').textContent = o.toFixed(1);
+  $('#count').textContent = c;
+}
+
+function wn(d) {
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  x.setUTCDate(x.getUTCDate() + 4 - (x.getUTCDay() || 7));
+  const y = new Date(Date.UTC(x.getUTCFullYear(), 0, 1));
+  return Math.ceil((((x - y) / 86400000) + 1) / 7);
+}
+function fromW(y, w) {
+  const j = new Date(y, 0, 4);
+  return add(monday(fmt(j)), (w - 1) * 7);
+}
+function syncNav() {
+  const d = date(S.start);
+  $('#year').value = d.getFullYear();
+  $('#weekno').value = wn(d);
+}
+
+function openSet() {
+  $('#apiUrlIn').value = CFG.API_URL || '';
+  $('#apiTokenIn').value = CFG.API_TOKEN || '';
+  $('#sheetIdIn').value = CFG.SHEET_ID || '';
+
+  const N = { bg: 'สีพื้นหลัง', navy: 'สีหัวตาราง', pre: 'สี Pre-Screen', service: 'สี Service', update: 'สี Update', ot: 'สี OT', holiday: 'สีวันหยุด' };
+  $('#colors').innerHTML = Object.entries(N).map(([k, n]) =>
+    `<div class="field"><label>${n}</label><div class="two"><input class="ct" data-k="${k}" value="${S.theme[k]}"><input class="cp" data-k="${k}" type="color" value="${S.theme[k]}"></div></div>`
+  ).join('');
+  document.querySelectorAll('.ct,.cp').forEach(i => {
+    i.oninput = () => {
+      S.theme[i.dataset.k] = i.value;
+      document.querySelectorAll(`[data-k="${i.dataset.k}"]`).forEach(x => (x.value = i.value));
+      apply();
+      save();
+    };
+  });
+  $('#titlein').value = S.texts.title;
+  $('#subin').value = S.texts.sub;
+  $('#rowh').value = S.sizes.row;
+  drawH();
+  $('#drawer').classList.add('open');
+  $('#shade').classList.add('open');
+}
+
+function drawH() {
+  $('#hlist').innerHTML = Object.entries(S.holidays).sort().map(([d, n]) =>
+    `<div class="hi"><span>${d} • ${esc(n)}</span><button class="hd" data-d="${d}">×</button></div>`
+  ).join('') || '<div style="padding:8px">ยังไม่มีวันหยุดเพิ่มเติม</div>';
+  document.querySelectorAll('.hd').forEach(b => {
+    b.onclick = () => {
+      delete S.holidays[b.dataset.d];
+      delete S.status[b.dataset.d];
+      save();
+      drawH();
+      render();
+    };
+  });
+}
+
+for (let y = 2025; y <= 2030; y++) $('#year').add(new Option(y, y));
+for (let w = 1; w <= 53; w++) $('#weekno').add(new Option('สัปดาห์ ' + w, w));
+
+$('#prev').onclick = () => { S.start = add(S.start, -7); save(false); render(); };
+$('#next').onclick = () => { S.start = add(S.start, 7); save(false); render(); };
+$('#today').onclick = () => { S.start = monday(new Date()); save(false); render(); };
+$('#go').onclick = () => { S.start = fromW(+$('#year').value, +$('#weekno').value); save(false); render(); };
+$('#reloadBtn').onclick = () => loadFromSheets();
+$('#reloadDrawer').onclick = () => { $('#drawer').classList.remove('open'); $('#shade').classList.remove('open'); loadFromSheets(); };
+
+$('#addrow').onclick = () => {
+  const n = prompt('ชื่อแถวใหม่ (เช่น Update 5 หรือ OT 3)');
+  if (!n || !n.trim()) return;
+  const t = prompt('ประเภทสีแถว (พิมพ์ pre, service, update หรือ ot)', 'update');
+  const validType = ['pre', 'service', 'update', 'ot'].includes((t || '').trim().toLowerCase()) ? t.trim().toLowerCase() : 'update';
+  S.rows.push({ name: n.trim(), type: validType });
+  save();
+  render();
+};
+
+$('#noteBtn').onclick = () => $('#notes').classList.toggle('open');
+$('#closeNote').onclick = () => $('#notes').classList.remove('open');
+$('#noteText').oninput = e => { S.notes[S.start] = e.target.value; save(); };
+
+$('#setBtn').onclick = openSet;
+$('#bannerCfg').onclick = openSet;
+$('#close').onclick = $('#shade').onclick = () => {
+  $('#drawer').classList.remove('open');
+  $('#shade').classList.remove('open');
+};
+
+$('#saveConn').onclick = () => {
+  CFG.API_URL = $('#apiUrlIn').value.trim();
+  CFG.API_TOKEN = $('#apiTokenIn').value.trim();
+  CFG.SHEET_ID = $('#sheetIdIn').value.trim() || DEFAULT_CONFIG.SHEET_ID;
+  localStorage.setItem(CFG_KEY, JSON.stringify(CFG));
+  $('#drawer').classList.remove('open');
+  $('#shade').classList.remove('open');
+  loadFromSheets();
+};
+
+$('#forcePush').onclick = () => pushToSheets();
+
+$('#titlein').oninput = e => { S.texts.title = e.target.value; apply(); save(); };
+$('#subin').oninput = e => { S.texts.sub = e.target.value; apply(); save(); };
+$('#rowh').oninput = e => { S.sizes.row = +e.target.value; apply(); save(); };
+
+$('#hadd').onclick = () => {
+  const d = $('#hdate').value, n = $('#hname').value.trim();
+  if (d && n) {
+    S.holidays[d] = n;
+    S.status[d] = 'Annual Holiday';
+    save();
+    drawH();
+    render();
+  }
+};
+
+$('#export').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }));
+  a.download = 'planner-master.json';
+  a.click();
+};
+
+$('#import').onchange = e => {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      S = mergeState(JSON.parse(r.result));
+      save();
+      render();
+    } catch {
+      alert('ไฟล์ JSON ไม่ถูกต้อง');
+    }
+  };
+  if (e.target.files[0]) r.readAsText(e.target.files[0]);
+};
+
+render();
+loadFromSheets();
+</script>
+</body>
+</html>
