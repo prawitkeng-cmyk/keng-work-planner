@@ -2,17 +2,25 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Daily Work Planner + TimeSheet</title>
 <style>
 :root{--bg:#edf3f8;--navy:#153b60;--line:#b9c7d5;--pre:#00a651;--service:#7030a0;--update:#0070c0;--ot:#ef0000;--holiday:#fff200;--rh:42px}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);font-family:Segoe UI,Tahoma,sans-serif;color:#172536}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);font-family:Segoe UI,Tahoma,system-ui,-apple-system,sans-serif;color:#172536}
 .app{padding:12px;max-width:2000px;margin:auto}
 .loadingBar{height:3px;background:#dce8f5;overflow:hidden;border-radius:99px;margin-bottom:8px;display:none}
 .loadingBar.show{display:block}
 .loadingBar i{display:block;height:100%;width:40%;background:#0f6cbd;animation:slide 1.1s infinite ease-in-out}
 @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}
+
+/* Mode Switch Pill */
+.modeSwitch{display:inline-flex;align-items:center;background:#dde8f3;border:1px solid #c0d0e0;border-radius:10px;padding:2px;gap:2px}
+.modeBtn{border:0;background:transparent;color:#35506b;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+.modeBtn.active{background:#0f6cbd;color:#fff;box-shadow:0 2px 6px rgba(15,108,189,.28)}
+.modeBtn:not(.active):hover{background:rgba(255,255,255,.7)}
+
+/* Desktop Layout */
 .top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .top h1{font-size:20px;margin:0}
 .top p{font-size:12px;color:#68798b;margin:3px 0}
@@ -20,13 +28,15 @@ body{margin:0;background:var(--bg);font-family:Segoe UI,Tahoma,sans-serif;color:
 button,select,input,.filebtn{font:inherit;border:1px solid #c4d0dc;background:#fff;border-radius:8px;padding:7px 10px;cursor:pointer}
 button:disabled{opacity:.55;cursor:not-allowed}
 .primary{background:#0f6cbd;color:#fff;border-color:#0f6cbd}
+.dangerBtn{background:#fff;color:#c62828;border-color:#f1b8b8}
+.dangerBtn:hover{background:#fff5f5}
 .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:9px 0}
 .card{background:#fff;border:1px solid #d7e1ea;border-radius:9px;padding:9px}
 .card small{color:#718092;display:block}
 .card b{display:block;font-size:18px;margin-top:2px}
 .syncCard{position:relative}
 .syncBadge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin-top:3px}
-.dot{width:9px;height:9px;border-radius:50%;background:#9aa8b6;display:inline-block}
+.dot{width:9px;height:9px;border-radius:50%;background:#9aa8b6;display:inline-block;flex-shrink:0}
 .dot.ok{background:#10b981}
 .dot.busy{background:#f59e0b}
 .dot.warn{background:#ef4444}
@@ -65,11 +75,13 @@ th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);pad
 .resize{position:absolute;right:-4px;top:0;width:8px;height:100%;cursor:col-resize;z-index:10}
 .side{position:fixed;right:0;top:44%;display:flex;flex-direction:column;gap:5px;z-index:25}
 .side button{width:34px;padding:8px 3px;border-radius:8px 0 0 8px}
-.drawer,.notes{position:fixed;right:-450px;top:0;width:430px;max-width:96vw;height:100%;background:#fff;z-index:40;padding:18px;overflow:auto;box-shadow:-10px 0 30px #0003;transition:.25s}
+
+/* Drawers & Shade */
+.drawer,.notes{position:fixed;right:-460px;top:0;width:430px;max-width:96vw;height:100%;background:#fff;z-index:45;padding:18px;overflow:auto;box-shadow:-10px 0 30px #0003;transition:right .25s,bottom .25s}
 .drawer.open,.notes.open{right:0}
 .notes{top:70px;height:72vh;width:350px;border-radius:12px 0 0 12px}
-.notes textarea{width:100%;height:calc(100% - 45px);padding:10px;resize:none;border:1px solid #c8d3de;border-radius:8px}
-.shade{display:none;position:fixed;inset:0;background:#0005;z-index:30}
+.notes textarea{width:100%;height:calc(100% - 45px);padding:10px;resize:none;border:1px solid #c8d3de;border-radius:8px;font:inherit}
+.shade{display:none;position:fixed;inset:0;background:#0006;z-index:35;backdrop-filter:blur(1px)}
 .shade.open{display:block}
 .field{margin:10px 0}
 .field label{display:block;font-size:12px;font-weight:700;margin-bottom:3px}
@@ -77,21 +89,231 @@ th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);pad
 .field small{display:block;color:#68798b;font-size:11px;margin-top:3px}
 .two{display:grid;grid-template-columns:1fr 55px;gap:6px}
 .hlist{max-height:170px;overflow:auto;border:1px solid #d5dee7;border-radius:7px}
-.hi{display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid #eee;font-size:12px}
+.hi{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid #eee;font-size:12px;gap:8px}
+.hi:last-child{border-bottom:0}
+.rowDot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
 .box{background:#f5f9fd;border:1px solid #d4e3f2;border-radius:9px;padding:10px;margin:10px 0}
-@media(max-width:900px){.top{flex-direction:column;align-items:flex-start}.cards{grid-template-columns:repeat(2,1fr)}}
-@media print{.side,.btns,.banner,.loadingBar{display:none!important}.wrap{max-height:none!important;overflow:visible!important}}
+
+/* Mode Visibility */
+.mobileOnly{display:none}
+body.mode-desktop .mobileOnly{display:none!important}
+body.mode-mobile .desktopOnly{display:none!important}
+body.mode-mobile .mobileOnly{display:block}
+body.mode-mobile .mBottomNav.mobileOnly{display:flex!important}
+
+/* Mobile Shell & Responsive Frame */
+body.mode-mobile{background:#dde7f0;overflow-x:hidden}
+body.mode-mobile .app{padding:0 0 84px;max-width:100%;margin:0;min-height:100vh;background:var(--bg)}
+body.mode-mobile .loadingBar{margin:0;border-radius:0;position:sticky;top:0;z-index:60}
+body.mode-mobile .banner{margin:8px 10px 0;border-radius:10px;font-size:12px}
+@media(min-width:540px){
+  body.mode-mobile{padding:12px 0 0}
+  body.mode-mobile .app{max-width:480px;margin:0 auto 20px;min-height:calc(100vh - 24px);border-radius:22px;box-shadow:0 14px 44px rgba(21,59,96,.18);border:1px solid #c8d7e6;overflow:hidden;position:relative;padding-bottom:84px}
+}
+
+/* Mobile Header */
+.mTop{background:var(--navy);color:#fff;padding:12px 12px 10px;position:sticky;top:0;z-index:20;box-shadow:0 3px 12px rgba(21,59,96,.18)}
+.mTopRow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mBrand{min-width:0;flex:1}
+.mTitle{font-size:15px;font-weight:700;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.1px}
+.mSyncBtn{margin-top:4px;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#eaf3fc;font-size:11px;max-width:100%;cursor:pointer}
+.mSyncBtn span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.mTopActions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.mIconBtn{position:relative;width:36px;height:36px;padding:0;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.14);color:#fff;font-size:16px;display:inline-flex;align-items:center;justify-content:center}
+.mIconBtn .noteBadgeDot{display:none;position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#ffeb3b;border:1.5px solid var(--navy)}
+.mIconBtn.hasNote .noteBadgeDot{display:block}
+.mTop .modeSwitch{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.22)}
+.mTop .modeBtn{color:#d8e7f6;padding:5px 8px;font-size:11.5px}
+.mTop .modeBtn.active{background:#fff;color:var(--navy);box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.mTop .modeBtn:not(.active):hover{background:rgba(255,255,255,.14)}
+
+/* Mobile Week Bar */
+.mWeekBar{display:flex;align-items:center;gap:5px;margin-top:10px}
+.mNavArrow{width:34px;height:34px;padding:0;border-radius:9px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.12);color:#fff;font-size:18px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.mWeekPill{flex:1;min-width:0;height:34px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.14);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mTodayBtn{height:34px;padding:0 10px;border-radius:9px;border:0;background:#1e88e5;color:#fff;font-size:12px;font-weight:700;flex-shrink:0}
+.mWeekJump{display:none;margin-top:9px;padding:10px;border-radius:11px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18)}
+.mWeekJump.open{display:block}
+.mWeekJumpRow{display:flex;gap:6px;align-items:center}
+.mWeekJumpRow select{flex:1;padding:7px 8px;border-radius:8px;border:0;font-size:13px;color:#172536}
+.mWeekJumpRow button{padding:7px 12px;border-radius:8px;border:0;font-size:12.5px;font-weight:700}
+.mWeekJumpLinks{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.mWeekJumpLinks button,.mWeekJumpLinks a{flex:1;text-align:center;text-decoration:none;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.1);color:#fff;font-size:11.5px;font-weight:600}
+
+/* Mobile Stats Strip */
+.mStats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:10px 10px 6px}
+.mStat{background:#fff;border:1px solid #d7e2ec;border-radius:11px;padding:8px 9px;text-align:center;box-shadow:0 2px 6px rgba(21,59,96,.04)}
+.mStat small{display:block;font-size:10.5px;color:#6c7e91;font-weight:600}
+.mStat b{display:block;font-size:16px;margin-top:2px;color:#153b60}
+.mStat.otStat b{color:var(--ot)}
+
+/* Mobile 7-Day Strip */
+.mDaysWrap{padding:4px 10px 8px}
+.mDays{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mDayBtn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px 2px 6px;border-radius:11px;border:1px solid #d5e0ea;background:#fff;color:#1c2e42;cursor:pointer;transition:transform .12s,background .15s,border-color .15s}
+.mDayBtn:active{transform:scale(.96)}
+.mDayBtn .mDw{font-size:10.5px;font-weight:700;color:#697c8f}
+.mDayBtn .mDn{font-size:15px;font-weight:800;line-height:1.25;margin:1px 0}
+.mDayBtn .mDh{font-size:9.5px;font-weight:700;color:#0f6cbd;min-height:13px}
+.mDayBtn .mDots{display:flex;gap:2px;margin-top:2px;min-height:5px}
+.mDayBtn .mDots i{width:5px;height:5px;border-radius:50%;display:block}
+.mDayBtn.isWeekend{background:#e3e7ec;border-color:#c6ced7;color:#4a5562}
+.mDayBtn.isWeekend .mDw,.mDayBtn.isWeekend .mDh{color:#5d6875}
+.mDayBtn.isHoliday{background:#fff8b8;border-color:#ead95c;color:#4a3d00}
+.mDayBtn.isHoliday .mDw,.mDayBtn.isHoliday .mDh{color:#6d5900}
+.mDayBtn.isLeave{background:#ffeed8;border-color:#efc28a;color:#6d3e00}
+.mDayBtn.isLeave .mDw,.mDayBtn.isLeave .mDh{color:#8a4f00}
+.mDayBtn.isToday{border-color:#0f6cbd;box-shadow:inset 0 0 0 1px #0f6cbd}
+.mDayBtn.active{background:var(--navy)!important;border-color:var(--navy)!important;color:#fff!important;box-shadow:0 4px 12px rgba(21,59,96,.28)}
+.mDayBtn.active .mDw,.mDayBtn.active .mDh{color:#cde4fb!important}
+.mDayBtn.active .mDots i{box-shadow:0 0 0 1px rgba(255,255,255,.65)}
+
+/* Mobile Content Body */
+.mBody{padding:2px 10px 16px}
+.mDayHead{background:#fff;border:1px solid #d5e0ea;border-radius:13px;padding:11px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(21,59,96,.05)}
+.mDayHeadLeft{min-width:0;flex:1}
+.mDayHeadTitle{font-size:15px;font-weight:800;color:#153b60;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mHolidayTag{display:inline-block;padding:2px 7px;border-radius:99px;background:var(--holiday);color:#3a3100;font-size:11px;font-weight:700}
+.mDayHeadMeta{font-size:12px;color:#627588;margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+.mDayHeadMeta b{color:#153b60}
+.mStatusSelect{padding:7px 9px;border-radius:9px;border:1px solid #c4d2df;background:#f7fafd;font-size:12.5px;font-weight:700;color:#172536;min-height:36px}
+
+/* Mobile Task Cards */
+.mSectionTitle{font-size:12px;font-weight:800;color:#526578;text-transform:uppercase;letter-spacing:.2px;margin:12px 2px 7px;display:flex;justify-content:space-between;align-items:center}
+.mLinkBtn{border:0;background:transparent;color:#0f6cbd;font-size:12px;font-weight:700;padding:3px 6px;border-radius:6px}
+.mTaskList{display:flex;flex-direction:column;gap:8px}
+.mTaskCard{background:#fff;border:1px solid #d5e0ea;border-left:5px solid currentColor;border-radius:12px;padding:11px 12px;box-shadow:0 2px 8px rgba(21,59,96,.05);cursor:pointer;transition:transform .1s,box-shadow .15s}
+.mTaskCard:active{transform:scale(.99)}
+.mTaskTop{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
+.mTaskBadges{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.mRowBadge{font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;background:#eef4fa;background:color-mix(in srgb,currentColor 13%,#fff);color:currentColor}
+.mTimeBadge{font-size:11px;font-weight:700;padding:3px 7px;border-radius:99px;background:#eef5fc;color:#153b60}
+.mHrsBadge{font-size:11px;font-weight:700;padding:3px 7px;border-radius:99px;background:#f2f5f8;color:#4a5d70}
+.mCardActs{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.mCardActBtn{width:30px;height:30px;padding:0;border-radius:8px;border:1px solid #e0e8f0;background:#f8fafc;color:#4f6377;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.mCardActBtn.del{color:#c62828;border-color:#f3d0d0;background:#fff8f8}
+.mTaskText{color:#172536;font-size:14px;line-height:1.45;word-break:break-word;white-space:pre-wrap}
+
+/* Mobile Empty & Off States */
+.mEmptyBox{background:#fff;border:1.5px dashed #c2d2e2;border-radius:14px;padding:22px 16px;text-align:center;color:#607487}
+.mEmptyBox .mEmptyIcon{font-size:28px;margin-bottom:6px}
+.mEmptyBox p{margin:4px 0 12px;font-size:13px;line-height:1.45}
+.mOffBanner{background:#fff;border:1px solid #d5e0ea;border-radius:14px;padding:22px 16px;text-align:center;box-shadow:0 2px 8px rgba(21,59,96,.04)}
+.mOffBanner.isHoliday{background:#fffce0;border-color:#ebda62}
+.mOffBanner.isWeekend{background:#eef1f4;border-color:#cdd4dc}
+.mOffBanner.isLeave{background:#fff5e8;border-color:#f0c690}
+.mOffBanner h3{margin:6px 0 4px;font-size:16px;color:#172536}
+.mOffBanner p{margin:0 0 12px;font-size:13px;color:#5a6b7c}
+
+/* Mobile Empty Slot Chips */
+.mSlotGrid{display:flex;flex-wrap:wrap;gap:6px}
+.mSlotChip{display:inline-flex;align-items:center;gap:5px;padding:7px 10px;border-radius:10px;border:1px solid #d3dfe9;border-left:4px solid currentColor;background:#fff;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(21,59,96,.04)}
+.mSlotChip span{color:#23374d}
+.mSlotChip:active{transform:scale(.97)}
+
+/* Mobile TimeSheet Timeline */
+.mTsToolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}
+.mTsInfo{font-size:11.5px;color:#607386}
+.mCopyBtn{padding:6px 11px;border-radius:9px;border:1px solid #bfd3e7;background:#fff;color:#0f6cbd;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
+.mTimeline{display:flex;flex-direction:column;gap:8px}
+.mTsItem{display:grid;grid-template-columns:68px 1fr;gap:8px;align-items:stretch;cursor:pointer}
+.mTsTimeCol{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding-right:4px;font-size:11.5px;font-weight:800;color:#153b60;line-height:1.35}
+.mTsTimeCol small{font-weight:600;color:#6c7f92;font-size:10.5px}
+.mTsCard{border-radius:11px;padding:10px 11px;border-left:4px solid currentColor;background:#d9f3c3;box-shadow:0 2px 6px rgba(21,59,96,.05)}
+.mTsCard.service{background:#efe5fc}.mTsCard.update{background:#e1f0ff}.mTsCard.ot{background:#fff59d}
+.mTsCardHead{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}
+.mTsCardHead b{font-size:12px;color:currentColor}
+.mTsCardHead span{font-size:11px;font-weight:700;color:#33495e}
+.mTsCardDesc{font-size:13.5px;color:#172536;line-height:1.4;word-break:break-word}
+.mTsLunchTag{display:inline-block;margin-top:5px;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.75);color:#7c5200;font-size:10.5px;font-weight:700}
+.mLunchBreak{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:#fff8e1;border:1px dashed #e5c358;color:#7a5600;font-size:12px;font-weight:700;margin:2px 0}
+.mTsSummary{margin-top:11px;background:#fff;border:1px solid #d5e0ea;border-radius:12px;padding:11px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.mTsSummary b{color:#153b60}
+
+/* Mobile Week Overview Tab */
+.mWeekList{display:flex;flex-direction:column;gap:8px}
+.mWeekDayCard{background:#fff;border:1px solid #d5e0ea;border-radius:12px;padding:11px 12px;cursor:pointer;box-shadow:0 2px 6px rgba(21,59,96,.04)}
+.mWeekDayCard.isToday{border-color:#0f6cbd;box-shadow:0 2px 10px rgba(15,108,189,.12)}
+.mWeekDayCard.isWeekend{background:#eef1f4}
+.mWeekDayCard.isHoliday{background:#fffce0;border-color:#ead95c}
+.mWeekDayTop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mWeekDayTop b{font-size:14px;color:#153b60}
+.mWeekDayHrs{font-size:12px;font-weight:700;color:#0f6cbd}
+.mWeekDayItems{margin-top:7px;display:flex;flex-direction:column;gap:4px}
+.mWeekMiniTask{font-size:12px;padding:4px 8px;border-radius:7px;background:#f5f9fd;border-left:3px solid currentColor;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mWeekMiniTask span{color:#223447}
+.mWeekNoteCard{margin-top:10px;background:#fffef2;border:1px solid #ebd97c;border-radius:12px;padding:11px 12px;cursor:pointer}
+.mWeekNoteCard b{font-size:13px;color:#6b5200;display:block;margin-bottom:4px}
+.mWeekNoteCard p{margin:0;font-size:12.5px;color:#4c4119;white-space:pre-wrap;line-height:1.45}
+
+/* Mobile Bottom Nav */
+.mBottomNav{position:fixed;bottom:0;left:0;right:0;z-index:28;background:#fff;border-top:1px solid #d2dde8;padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:none;justify-content:space-around;align-items:center;gap:4px;box-shadow:0 -4px 18px rgba(21,59,96,.09)}
+@media(min-width:540px){
+  body.mode-mobile .mBottomNav{max-width:480px;left:50%;right:auto;width:100%;transform:translateX(-50%);border-radius:18px 18px 0 0;border:1px solid #cddae6;border-bottom:0}
+}
+.mNavBtn{flex:1;border:0;background:transparent;color:#5a6e82;padding:5px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;font-weight:700;min-height:46px;cursor:pointer}
+.mNavBtn .ico{font-size:18px;line-height:1}
+.mNavBtn.active{color:#0f6cbd;background:#edf5fd}
+.mNavBtn.addMain{background:#0f6cbd;color:#fff;border-radius:13px;box-shadow:0 4px 12px rgba(15,108,189,.32);flex:1.15}
+.mNavBtn.addMain .ico{font-size:19px}
+
+/* Mobile Task Editor Modal (Bottom Sheet) */
+.taskModal{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 36px rgba(0,0,0,.25);max-width:480px;margin:0 auto;max-height:90vh;overflow:auto;transform:translateY(105%);visibility:hidden;pointer-events:none;transition:transform .18s ease-out,visibility .18s}
+.taskModal.open{transform:translateY(0);visibility:visible;pointer-events:auto}
+.taskModalHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.taskModalHead h3{margin:0;font-size:17px;color:#153b60}
+.taskModalHead small{display:block;font-size:12px;color:#627588;margin-top:2px}
+.mQuickHrs{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.mHrChip{padding:6px 10px;border-radius:99px;border:1px solid #c6d5e3;background:#f4f8fc;color:#153b60;font-size:12px;font-weight:700;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
+.mHrChip.selected,.mHrChip:active{background:#0f6cbd;color:#fff;border-color:#0f6cbd}
+.taskModal textarea,.taskModal select,.taskModal input{font-size:16px}
+.mHrsPreview{font-size:12px;color:#0f6cbd;font-weight:700;margin-top:5px}
+.mHrsPreview.warn{color:#b45309}
+.taskModalBtns{display:flex;gap:8px;margin-top:14px}
+.taskModalBtns button{flex:1;padding:11px 12px;font-size:14px;font-weight:700;border-radius:10px}
+
+/* Mobile Adaptations for Drawers */
+body.mode-mobile .drawer{width:100%;max-width:480px;right:-105%;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+body.mode-mobile .drawer.open{right:0}
+body.mode-mobile .drawer input,body.mode-mobile .drawer select,body.mode-mobile .drawer textarea{font-size:16px}
+body.mode-mobile .notes{top:auto;right:0;left:0;bottom:-100%;width:100%;max-width:480px;margin:0 auto;height:68vh;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+body.mode-mobile .notes.open{bottom:0}
+body.mode-mobile .notes textarea{font-size:16px;height:calc(100% - 48px);margin-top:8px}
+
+/* Toast Notification */
+.toast{position:fixed;left:50%;bottom:88px;transform:translate(-50%,16px);background:#153b60;color:#fff;padding:9px 16px;border-radius:99px;font-size:12.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.22);z-index:70;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+body.mode-desktop .toast{bottom:24px}
+
+@media(max-width:900px){
+  body.mode-desktop .top{flex-direction:column;align-items:flex-start}
+  body.mode-desktop .cards{grid-template-columns:repeat(2,1fr)}
+}
+@media print{
+  .side,.btns,.banner,.loadingBar,.mobileOnly,.modeSwitch,.toast,.taskModal,.shade{display:none!important}
+  body.mode-mobile .desktopOnly{display:block!important}
+  body.mode-mobile .cards.desktopOnly{display:grid!important}
+  body.mode-mobile .top.desktopOnly{display:flex!important}
+  body.mode-mobile .app{max-width:none!important;padding:0!important;box-shadow:none!important;border:0!important}
+  .wrap{max-height:none!important;overflow:visible!important}
+}
 </style>
 </head>
-<body>
+<body class="mode-desktop">
 <div class="app">
   <div class="loadingBar show" id="loadingBar"><i></i></div>
-  <header class="top">
+
+  <!-- DESKTOP HEADER -->
+  <header class="top desktopOnly">
     <div>
       <h1 id="title">Daily Work Planner + TimeSheet</h1>
       <p id="sub">กำลังโหลดข้อมูลจาก Google Sheet...</p>
     </div>
     <div class="btns">
+      <div class="modeSwitch" role="group" aria-label="สลับโหมดการแสดงผล">
+        <button type="button" class="modeBtn active" data-mode="desktop" title="แสดงแบบตารางคอมพิวเตอร์">💻 คอม</button>
+        <button type="button" class="modeBtn" data-mode="mobile" title="สลับเป็นโหมดใช้งานบนมือถือ">📱 มือถือ</button>
+      </div>
       <button id="prev">‹ ก่อนหน้า</button>
       <button id="today">สัปดาห์นี้</button>
       <button id="next">ถัดไป ›</button>
@@ -104,12 +326,75 @@ th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);pad
     </div>
   </header>
 
-  <div class="banner" id="banner">
+  <!-- MOBILE VIEW -->
+  <div id="mobileView" class="mobileOnly">
+    <header class="mTop">
+      <div class="mTopRow">
+        <div class="mBrand">
+          <h1 class="mTitle" id="mTitle">Daily Work Planner + TimeSheet</h1>
+          <button type="button" class="mSyncBtn" id="mSyncBtn" title="แตะเพื่อซิงค์ข้อมูลล่าสุดจาก Google Sheet">
+            <span class="dot busy" id="mSyncDot"></span>
+            <span id="mSyncText">กำลังโหลด...</span>
+            <span>⟳</span>
+          </button>
+        </div>
+        <div class="mTopActions">
+          <button type="button" class="mIconBtn" id="mNoteBtn" title="Note ประจำสัปดาห์">📝<i class="noteBadgeDot"></i></button>
+          <div class="modeSwitch" role="group" aria-label="สลับโหมดการแสดงผล">
+            <button type="button" class="modeBtn" data-mode="desktop" title="สลับกลับโหมดคอมพิวเตอร์">💻 คอม</button>
+            <button type="button" class="modeBtn active" data-mode="mobile" title="โหมดมือถือ">📱</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mWeekBar">
+        <button type="button" class="mNavArrow" id="mPrev" aria-label="สัปดาห์ก่อนหน้า">‹</button>
+        <button type="button" class="mWeekPill" id="mWeekPick" title="แตะเพื่อเลือกปีและสัปดาห์">
+          <span id="mRangeText">สัปดาห์ -</span><span>▾</span>
+        </button>
+        <button type="button" class="mTodayBtn" id="mToday">วันนี้</button>
+        <button type="button" class="mNavArrow" id="mNext" aria-label="สัปดาห์ถัดไป">›</button>
+      </div>
+
+      <div class="mWeekJump" id="mWeekJump">
+        <div class="mWeekJumpRow">
+          <select id="mYear"></select>
+          <select id="mWeekno"></select>
+          <button type="button" id="mGo" class="primary">ไป</button>
+        </div>
+        <div class="mWeekJumpLinks">
+          <button type="button" id="mAddRowBtn">+ เพิ่มแถวงาน</button>
+          <button type="button" id="mPrintBtn">🖨 พิมพ์/PDF</button>
+          <a id="mSheetLink" target="_blank" rel="noopener">เปิดชีต ↗</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="banner" id="mBanner">
+      <span id="mBannerText"></span>
+      <button type="button" id="mBannerCfg" class="primary" style="padding:4px 9px;font-size:12px">ตั้งค่า</button>
+    </div>
+
+    <section class="mStats">
+      <div class="mStat"><small>งานปกติ</small><b id="mNormal">0.0 ชม.</b></div>
+      <div class="mStat otStat"><small>ชั่วโมง OT</small><b id="mOth">0.0 ชม.</b></div>
+      <div class="mStat"><small>จำนวนงาน</small><b id="mCount">0 งาน</b></div>
+    </section>
+
+    <div class="mDaysWrap" id="mDaysWrap">
+      <div class="mDays" id="mDays"></div>
+    </div>
+
+    <main class="mBody" id="mBody"></main>
+  </div>
+
+  <!-- DESKTOP BANNER, CARDS & TABLE -->
+  <div class="banner desktopOnly" id="banner">
     <span id="bannerText"></span>
     <button id="bannerCfg" class="primary" style="padding:4px 9px;font-size:12px">ตั้งค่าการเชื่อมต่อ</button>
   </div>
 
-  <section class="cards">
+  <section class="cards desktopOnly">
     <div class="card"><small>ชั่วโมงงานปกติ (สัปดาห์นี้)</small><b id="normal">0.0</b></div>
     <div class="card"><small>ชั่วโมง OT (สัปดาห์นี้)</small><b id="oth">0.0</b></div>
     <div class="card"><small>จำนวนงาน (สัปดาห์นี้)</small><b id="count">0</b></div>
@@ -124,7 +409,7 @@ th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);pad
     </div>
   </section>
 
-  <main class="panel">
+  <main class="panel desktopOnly">
     <div class="bar">
       <b>แผนงานรายสัปดาห์</b>
       <span style="font-size:11px">เริ่มวันจันทร์ • เสาร์และอาทิตย์อยู่ด้านขวา • ดับเบิลคลิกช่องว่างเพื่อเพิ่มงาน • ลากเส้นหัววันที่เพื่อปรับความกว้าง</span>
@@ -133,14 +418,76 @@ th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);pad
   </main>
 </div>
 
-<div class="side">
+<!-- MOBILE BOTTOM NAV -->
+<nav class="mBottomNav mobileOnly" aria-label="เมนูหลักโหมดมือถือ">
+  <button type="button" class="mNavBtn active" data-mtab="plan"><span class="ico">📋</span><span>แผนงาน</span></button>
+  <button type="button" class="mNavBtn" data-mtab="ts"><span class="ico">⏱</span><span>TimeSheet</span></button>
+  <button type="button" class="mNavBtn addMain" id="mQuickAdd"><span class="ico">＋</span><span>เพิ่มงาน</span></button>
+  <button type="button" class="mNavBtn" data-mtab="week"><span class="ico">📅</span><span>สัปดาห์</span></button>
+  <button type="button" class="mNavBtn" id="mSetBtn"><span class="ico">⚙</span><span>ตั้งค่า</span></button>
+</nav>
+
+<!-- DESKTOP SIDE BUTTONS -->
+<div class="side desktopOnly">
   <button id="noteBtn" title="Note ประจำสัปดาห์">📝</button>
   <button id="setBtn" title="ตั้งค่า & เชื่อมต่อ Google Sheet">⚙</button>
 </div>
 <div class="shade" id="shade"></div>
 
+<!-- MOBILE TASK EDITOR SHEET -->
+<div class="taskModal" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="mTaskModalTitle">
+  <div class="taskModalHead">
+    <div>
+      <h3 id="mTaskModalTitle">เพิ่มงาน</h3>
+      <small id="mTaskModalDate">-</small>
+    </div>
+    <button type="button" id="mTaskClose" style="padding:4px 10px;font-size:18px;line-height:1">×</button>
+  </div>
+  <div class="field">
+    <label for="mTaskRow">ประเภท / แถวงาน</label>
+    <select id="mTaskRow"></select>
+    <small id="mTaskRowWarn" style="color:#b45309;display:none">ช่องนี้มีงานอยู่แล้ว หากบันทึกจะแทนที่ข้อความเดิม</small>
+  </div>
+  <div class="field">
+    <label>เลือกจำนวนชั่วโมงด่วน</label>
+    <div class="mQuickHrs" id="mQuickHrs">
+      <button type="button" class="mHrChip" data-hr="0.5hr-">0.5 ชม.</button>
+      <button type="button" class="mHrChip" data-hr="1hr-">1 ชม.</button>
+      <button type="button" class="mHrChip" data-hr="1.5hr-">1.5 ชม.</button>
+      <button type="button" class="mHrChip" data-hr="2hr-">2 ชม.</button>
+      <button type="button" class="mHrChip" data-hr="3hr-">3 ชม.</button>
+      <button type="button" class="mHrChip" data-hr="4hr-">4 ชม.</button>
+      <button type="button" class="mHrChip" data-hr="8hr-">8 ชม.</button>
+    </div>
+  </div>
+  <div class="field">
+    <label for="mTaskText">รายละเอียดงาน (ขึ้นต้นด้วยชั่วโมง เช่น 1hr-รายละเอียดงาน)</label>
+    <textarea id="mTaskText" rows="3" placeholder="เช่น 2hr-ตรวจเช็คและอัปเดตข้อมูลระบบ"></textarea>
+    <div class="mHrsPreview" id="mHrsPreview">คำนวณชั่วโมง: 0.0 ชม.</div>
+  </div>
+  <div class="taskModalBtns">
+    <button type="button" id="mTaskDel" class="dangerBtn" style="display:none;flex:.65">ลบงาน</button>
+    <button type="button" id="mTaskCancel">ยกเลิก</button>
+    <button type="button" id="mTaskSave" class="primary">บันทึกงาน</button>
+  </div>
+</div>
+
+<!-- SETTINGS DRAWER -->
 <aside class="drawer" id="drawer">
   <h2>ตั้งค่า & การเชื่อมต่อ</h2>
+
+  <div class="box">
+    <h3 style="margin:0 0 8px;font-size:14px">โหมดการแสดงผล (มือถือ / คอมพิวเตอร์)</h3>
+    <div class="field" style="margin:0">
+      <label for="viewModeSel">รูปแบบหน้าจอ</label>
+      <select id="viewModeSel">
+        <option value="auto">อัตโนมัติ (สลับตามขนาดหน้าจอ)</option>
+        <option value="desktop">โหมดคอมพิวเตอร์ (ตารางเต็มสัปดาห์)</option>
+        <option value="mobile">โหมดมือถือ (การ์ดรายวัน ใช้งานง่าย)</option>
+      </select>
+      <small>สามารถกดสลับไปมาระหว่าง 💻 คอม และ 📱 มือถือ ที่แถบด้านบนได้ตลอดเวลา</small>
+    </div>
+  </div>
 
   <div class="box">
     <h3 style="margin:0 0 8px;font-size:14px">การเชื่อมต่อ Google Sheet</h3>
@@ -165,8 +512,15 @@ th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);pad
 
   <div class="field"><label>ชื่อหน้าเว็บ</label><input id="titlein"></div>
   <div class="field"><label>คำอธิบาย</label><input id="subin"></div>
-  <div class="field"><label>ความสูงแถว</label><input type="range" id="rowh" min="32" max="100" step="2"></div>
+  <div class="field"><label>ความสูงแถว (โหมดคอม)</label><input type="range" id="rowh" min="32" max="100" step="2"></div>
   <div id="colors"></div>
+
+  <hr>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+    <h3 style="margin:0">จัดการแถวงาน</h3>
+    <button type="button" id="addRowDrawer" class="primary" style="padding:5px 10px;font-size:12px">+ เพิ่มแถว</button>
+  </div>
+  <div class="hlist" id="rlist"></div>
 
   <hr>
   <h3>Master วันหยุด</h3>
@@ -185,6 +539,7 @@ th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);pad
   </div>
 </aside>
 
+<!-- WEEKLY NOTES PANEL -->
 <aside class="notes" id="notes">
   <div class="btns" style="justify-content:space-between">
     <b>Note ประจำสัปดาห์</b>
@@ -192,6 +547,8 @@ th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);pad
   </div>
   <textarea id="noteText" placeholder="บันทึกข้อมูลประจำสัปดาห์..."></textarea>
 </aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const DEFAULT_CONFIG = {
@@ -202,6 +559,7 @@ const DEFAULT_CONFIG = {
 
 const CFG_KEY = 'plannerSheetsConnV1';
 const CACHE_KEY = 'plannerSheetsCacheV1';
+const MODE_KEY = 'plannerViewModeV1';
 
 const EMPTY_DEF = {
   start: '2026-11-02',
@@ -260,6 +618,20 @@ try {
 let saveTimer = null;
 let isSyncing = false;
 let hasUnsaved = false;
+let toastTimer = null;
+
+// Mobile view state
+let viewModePref = 'auto';
+try {
+  const savedMode = localStorage.getItem(MODE_KEY);
+  if (['auto', 'mobile', 'desktop'].includes(savedMode)) viewModePref = savedMode;
+} catch (_) {}
+const paramView = (params.get('view') || '').toLowerCase();
+if (['mobile', 'desktop', 'auto'].includes(paramView)) viewModePref = paramView;
+
+let mDay = null;
+let mTab = 'plan'; // 'plan' | 'ts' | 'week'
+let mEditCtx = null; // { date, origRow }
 
 window.addEventListener('beforeunload', e => {
   if (hasUnsaved || isSyncing) {
@@ -281,6 +653,47 @@ const monday = v => {
 };
 const days = () => Array.from({ length: 7 }, (_, i) => add(S.start, i));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const TH_DAYS_SHORT = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+const TH_DAYS_FULL = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+
+function showToast(msg) {
+  const el = $('#toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function getActiveMode() {
+  if (viewModePref === 'mobile' || viewModePref === 'desktop') return viewModePref;
+  return window.innerWidth <= 820 ? 'mobile' : 'desktop';
+}
+
+function applyViewMode(shouldRender = false, notify = false) {
+  const mode = getActiveMode();
+  document.body.classList.toggle('mode-mobile', mode === 'mobile');
+  document.body.classList.toggle('mode-desktop', mode === 'desktop');
+  document.querySelectorAll('.modeBtn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  if ($('#viewModeSel')) $('#viewModeSel').value = viewModePref;
+  if (shouldRender) render();
+  if (notify) {
+    showToast(mode === 'mobile' ? 'สลับเป็นโหมดมือถือแล้ว 📱' : 'สลับเป็นโหมดคอมพิวเตอร์แล้ว 💻');
+  }
+}
+
+function setViewMode(pref, notify = true) {
+  if (document.activeElement && document.activeElement.isContentEditable) {
+    document.activeElement.blur();
+  }
+  viewModePref = ['auto', 'mobile', 'desktop'].includes(pref) ? pref : 'auto';
+  try { localStorage.setItem(MODE_KEY, viewModePref); } catch (_) {}
+  closeAllOverlays();
+  applyViewMode(true, notify);
+}
 
 function mergeState(incoming) {
   const base = structuredClone(EMPTY_DEF);
@@ -314,19 +727,24 @@ function computeLocalMeta() {
 }
 
 function setSyncUI(kind, text, subText) {
+  const sheetUrl = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(CFG.SHEET_ID) + '/edit';
   $('#syncDot').className = 'dot ' + (kind || '');
   $('#syncText').textContent = text;
   if (subText !== undefined) $('#syncTime').textContent = subText;
-  $('#sheetLink').href = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(CFG.SHEET_ID) + '/edit';
+  $('#sheetLink').href = sheetUrl;
+  if ($('#mSyncDot')) $('#mSyncDot').className = 'dot ' + (kind || '');
+  if ($('#mSyncText')) $('#mSyncText').textContent = text;
+  if ($('#mSheetLink')) $('#mSheetLink').href = sheetUrl;
 }
 
 function showBanner(msg) {
-  if (!msg) {
-    $('#banner').classList.remove('show');
-    return;
+  const show = !!msg;
+  $('#bannerText').textContent = msg || '';
+  $('#banner').classList.toggle('show', show);
+  if ($('#mBanner')) {
+    $('#mBannerText').textContent = msg || '';
+    $('#mBanner').classList.toggle('show', show);
   }
-  $('#bannerText').textContent = msg;
-  $('#banner').classList.add('show');
 }
 
 function st(d) {
@@ -516,12 +934,28 @@ function apply() {
   document.documentElement.style.setProperty('--rh', (S.sizes?.row || 42) + 'px');
   $('#title').textContent = S.texts.title;
   $('#sub').textContent = S.texts.sub;
+  if ($('#mTitle')) $('#mTitle').textContent = S.texts.title;
+}
+
+function ensureMobileDay(ds) {
+  const todayStr = fmt(new Date());
+  if (!mDay || !ds.includes(mDay)) {
+    mDay = ds.includes(todayStr) ? todayStr : ds[0];
+  }
+}
+
+function formatThaiFullDate(d) {
+  const x = date(d);
+  return `${TH_DAYS_FULL[x.getDay()]}ที่ ${x.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}`;
 }
 
 function render() {
   S.start = monday(S.start);
   apply();
   const ds = days();
+  ensureMobileDay(ds);
+
+  // Desktop Grid (always kept up-to-date so Print & instant Desktop switch work seamlessly)
   let h = '<colgroup><col style="width:150px">' + S.widths.map(w => `<col style="width:${w}px">`).join('') + '</colgroup>';
   h += '<thead><tr><th class="label head">ประเภทงาน</th>';
   ds.forEach((d, i) => {
@@ -560,12 +994,498 @@ function render() {
   $('#grid').innerHTML = h;
   bind();
   stats();
-  $('#range').textContent =
+
+  const rangeStr =
     date(ds[0]).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) +
     ' - ' +
     date(ds[6]).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+  $('#range').textContent = rangeStr;
   $('#noteText').value = S.notes[S.start] || '';
+  if ($('#mNoteBtn')) $('#mNoteBtn').classList.toggle('hasNote', !!(S.notes[S.start] || '').trim());
   syncNav();
+
+  renderMobile(ds);
+}
+
+function renderMobile(ds) {
+  const weekNum = wn(date(S.start));
+  const shortRange =
+    date(ds[0]).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) +
+    ' - ' +
+    date(ds[6]).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+  $('#mRangeText').textContent = `สัปดาห์ ${weekNum} • ${shortRange}`;
+
+  const todayStr = fmt(new Date());
+  const daysWrapEl = $('#mDaysWrap');
+  daysWrapEl.style.display = mTab === 'week' ? 'none' : 'block';
+
+  // Render 7-day strip
+  $('#mDays').innerHTML = ds.map(d => {
+    const x = date(d);
+    const q = st(d);
+    const isOff = off(d);
+    let cls = 'mDayBtn';
+    if (q === 'Weekend') cls += ' isWeekend';
+    else if (q === 'Annual Holiday') cls += ' isHoliday';
+    else if (q === 'Leave') cls += ' isLeave';
+    if (d === todayStr) cls += ' isToday';
+    if (d === mDay) cls += ' active';
+
+    const dayTasks = isOff ? [] : S.rows.filter(r => (S.data[d]?.[r.name] || '').trim());
+    const totalH = isOff ? 0 : dayTasks.reduce((sum, r) => sum + hrs(S.data[d]?.[r.name]), 0);
+    const subLabel = q === 'Annual Holiday' ? 'วันหยุด' : q === 'Weekend' ? 'หยุด' : q === 'Leave' ? 'ลา' : (totalH > 0 ? totalH.toFixed(1) : '–');
+    const typesPresent = [...new Set(dayTasks.map(r => r.type))];
+    const dotsHtml = typesPresent.map(t => `<i style="background:var(--${t})"></i>`).join('');
+
+    return `<button type="button" class="${cls}" data-mday="${d}">
+      <span class="mDw">${TH_DAYS_SHORT[x.getDay()]}</span>
+      <span class="mDn">${x.getDate()}</span>
+      <span class="mDh">${subLabel}</span>
+      <span class="mDots">${dotsHtml}</span>
+    </button>`;
+  }).join('');
+
+  document.querySelectorAll('.mDayBtn').forEach(b => {
+    b.onclick = () => {
+      mDay = b.dataset.mday;
+      renderMobile(days());
+    };
+  });
+
+  // Update bottom nav active state
+  document.querySelectorAll('.mNavBtn[data-mtab]').forEach(b => {
+    b.classList.toggle('active', b.dataset.mtab === mTab);
+  });
+
+  if (mTab === 'plan') renderMobilePlan(mDay);
+  else if (mTab === 'ts') renderMobileTS(mDay);
+  else renderMobileWeek(ds);
+}
+
+function renderMobilePlan(d) {
+  const q = st(d);
+  const isOff = off(d);
+  const sc = sched(d);
+  const normalH = isOff ? 0 : S.rows.filter(r => r.type !== 'ot').reduce((s, r) => s + hrs(S.data[d]?.[r.name]), 0);
+  const otH = isOff ? 0 : S.rows.filter(r => r.type === 'ot').reduce((s, r) => s + hrs(S.data[d]?.[r.name]), 0);
+  const filledRows = isOff ? [] : S.rows.filter(r => (S.data[d]?.[r.name] || '').trim());
+  const emptyRows = isOff ? [] : S.rows.filter(r => !(S.data[d]?.[r.name] || '').trim());
+
+  let html = `<div class="mDayHead">
+    <div class="mDayHeadLeft">
+      <div class="mDayHeadTitle">
+        <span>${formatThaiFullDate(d)}</span>
+        ${S.holidays[d] ? `<span class="mHolidayTag">🎉 ${esc(S.holidays[d])}</span>` : ''}
+      </div>
+      <div class="mDayHeadMeta">
+        <span>ปกติ <b>${normalH.toFixed(1)} ชม.</b></span>
+        <span>•</span>
+        <span>OT <b style="color:${otH > 0 ? 'var(--ot)' : '#153b60'}">${otH.toFixed(1)} ชม.</b></span>
+        <span>•</span>
+        <span><b>${filledRows.length}</b> งาน</span>
+      </div>
+    </div>
+    <select class="mStatusSelect" id="mDayStatus" ${S.holidays[d] ? 'disabled' : ''}>
+      ${['Working', 'Weekend', 'Annual Holiday', 'Leave'].map(x => `<option value="${x}" ${x === q ? 'selected' : ''}>${x}</option>`).join('')}
+    </select>
+  </div>`;
+
+  if (isOff) {
+    const offClass = q === 'Annual Holiday' ? 'isHoliday' : q === 'Leave' ? 'isLeave' : 'isWeekend';
+    const icon = q === 'Annual Holiday' ? '🎉' : q === 'Leave' ? '📝' : '🌴';
+    const heading = q === 'Annual Holiday'
+      ? `วันหยุดประจำปี${S.holidays[d] ? ': ' + esc(S.holidays[d]) : ''}`
+      : q === 'Leave' ? 'วันลา (Leave)' : 'วันหยุดสุดสัปดาห์ (Weekend)';
+    html += `<div class="mOffBanner ${offClass}">
+      <div style="font-size:32px">${icon}</div>
+      <h3>${heading}</h3>
+      <p>วันนี้ถูกตั้งค่าเป็นวันหยุด จึงไม่ได้นับชั่วโมงและจัดตาราง TimeSheet</p>
+      ${!S.holidays[d] ? `<button type="button" class="primary" id="mSetWorkingBtn">เปลี่ยนเป็นวันทำงาน (Working)</button>` : '<small style="color:#6d5900">วันหยุดนี้ถูกกำหนดใน Master วันหยุด (แก้ไขได้ใน ⚙ ตั้งค่า)</small>'}
+    </div>`;
+  } else {
+    if (filledRows.length) {
+      html += `<div class="mSectionTitle"><span>รายการงานวันนี้ (${filledRows.length})</span><span style="font-weight:600;color:#6c7f92;text-transform:none">แตะการ์ดเพื่อแก้ไข</span></div>`;
+      html += '<div class="mTaskList">';
+      filledRows.forEach(r => {
+        const val = S.data[d][r.name];
+        const z = sc[r.name];
+        const hVal = hrs(val);
+        html += `<div class="mTaskCard ${r.type}" data-edit-row="${esc(r.name)}">
+          <div class="mTaskTop">
+            <div class="mTaskBadges">
+              <span class="mRowBadge">${esc(r.name)}</span>
+              ${z ? `<span class="mTimeBadge">🕒 ${clk(z[0])}-${clk(z[1])}</span>` : ''}
+              ${hVal > 0 ? `<span class="mHrsBadge">${hVal.toFixed(1)} ชม.</span>` : ''}
+            </div>
+            <div class="mCardActs">
+              <button type="button" class="mCardActBtn" data-edit-btn="${esc(r.name)}" title="แก้ไข">✎</button>
+              <button type="button" class="mCardActBtn del" data-del-row="${esc(r.name)}" title="ลบงาน">✕</button>
+            </div>
+          </div>
+          <div class="mTaskText">${esc(val)}</div>
+        </div>`;
+      });
+      html += '</div>';
+    } else {
+      html += `<div class="mEmptyBox">
+        <div class="mEmptyIcon">📋</div>
+        <b>ยังไม่มีงานในวันนี้</b>
+        <p>แตะปุ่มด้านล่าง หรือเลือกประเภทแถวงานเพื่อเริ่มบันทึกแผนงาน</p>
+        <button type="button" class="primary" id="mEmptyAddBtn">+ เพิ่มงานแรกของวันนี้</button>
+      </div>`;
+    }
+
+    if (emptyRows.length) {
+      html += `<div class="mSectionTitle">
+        <span>เพิ่มงานลงแถวว่าง (${emptyRows.length})</span>
+        <button type="button" class="mLinkBtn" id="mAddNewRowInline">+ สร้างแถวใหม่</button>
+      </div>
+      <div class="mSlotGrid">
+        ${emptyRows.map(r => `<button type="button" class="mSlotChip ${r.type}" data-add-row="${esc(r.name)}">＋ <span>${esc(r.name)}</span></button>`).join('')}
+      </div>`;
+    } else {
+      html += `<div class="mSectionTitle">
+        <span>แถวงานครบทุกช่องแล้ว</span>
+        <button type="button" class="mLinkBtn" id="mAddNewRowInline">+ สร้างแถวเพิ่ม</button>
+      </div>`;
+    }
+  }
+
+  $('#mBody').innerHTML = html;
+
+  const statusSel = $('#mDayStatus');
+  if (statusSel) {
+    statusSel.onchange = () => {
+      S.status[d] = statusSel.value;
+      save();
+      render();
+    };
+  }
+  const setWorkBtn = $('#mSetWorkingBtn');
+  if (setWorkBtn) {
+    setWorkBtn.onclick = () => {
+      S.status[d] = 'Working';
+      save();
+      render();
+      showToast('เปลี่ยนเป็นวันทำงานแล้ว');
+    };
+  }
+  const emptyAddBtn = $('#mEmptyAddBtn');
+  if (emptyAddBtn) emptyAddBtn.onclick = () => openTaskModal(d, null);
+
+  const inlineAddRow = $('#mAddNewRowInline');
+  if (inlineAddRow) inlineAddRow.onclick = promptAddRow;
+
+  document.querySelectorAll('.mTaskCard[data-edit-row]').forEach(card => {
+    card.onclick = () => openTaskModal(d, card.dataset.editRow);
+  });
+  document.querySelectorAll('[data-del-row]').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      const rn = btn.dataset.delRow;
+      if (confirm(`ลบงานในแถว "${rn}" ของวันนี้?`)) {
+        if (S.data[d]) delete S.data[d][rn];
+        save();
+        render();
+        showToast('ลบงานแล้ว');
+      }
+    };
+  });
+  document.querySelectorAll('.mSlotChip[data-add-row]').forEach(chip => {
+    chip.onclick = () => openTaskModal(d, chip.dataset.addRow, true);
+  });
+}
+
+function renderMobileTS(d) {
+  const q = st(d);
+  const isOff = off(d);
+  const sc = sched(d);
+  const ws = Number(S.schedule?.workStart || 480);
+  const ls = Number(S.schedule?.lunchStart || 720);
+  const le = Number(S.schedule?.lunchEnd || 780);
+
+  const items = isOff ? [] : S.rows
+    .filter(r => S.data[d]?.[r.name] && sc[r.name])
+    .map(r => ({ row: r, text: S.data[d][r.name], start: sc[r.name][0], end: sc[r.name][1], h: hrs(S.data[d][r.name]) }));
+
+  const normalH = items.filter(it => it.row.type !== 'ot').reduce((s, it) => s + it.h, 0);
+  const otH = items.filter(it => it.row.type === 'ot').reduce((s, it) => s + it.h, 0);
+
+  let html = `<div class="mDayHead">
+    <div class="mDayHeadLeft">
+      <div class="mDayHeadTitle">⏱ TimeSheet • ${formatThaiFullDate(d)}</div>
+      <div class="mDayHeadMeta">เริ่ม ${clk(ws)} • พักเที่ยง ${clk(ls)}–${clk(le)}</div>
+    </div>
+    ${items.length ? `<button type="button" class="mCopyBtn" id="mCopyTsBtn">📋 คัดลอก</button>` : ''}
+  </div>`;
+
+  if (isOff) {
+    html += `<div class="mEmptyBox">
+      <div class="mEmptyIcon">📅</div>
+      <b>วันนี้สถานะเป็น ${esc(q)}</b>
+      <p>ไม่มีตาราง TimeSheet สำหรับวันหยุด</p>
+    </div>`;
+  } else if (!items.length) {
+    html += `<div class="mEmptyBox">
+      <div class="mEmptyIcon">⏱</div>
+      <b>ยังไม่มีรายการ TimeSheet ในวันนี้</b>
+      <p>เพิ่มงานที่ขึ้นต้นด้วยชั่วโมง (เช่น <code>2hr-ชื่อเรื่องงาน</code>) แล้วระบบจะคำนวณเวลาให้อัตโนมัติ</p>
+      <button type="button" class="primary" id="mTsAddBtn">+ เพิ่มงานลงวันนี้</button>
+    </div>`;
+  } else {
+    html += '<div class="mTimeline">';
+    let lunchInserted = false;
+    items.forEach(it => {
+      if (!lunchInserted && it.start >= le) {
+        html += `<div class="mLunchBreak"><span>🍽 พักเที่ยง</span><span style="margin-left:auto">${clk(ls)} – ${clk(le)}</span></div>`;
+        lunchInserted = true;
+      }
+      const crossesLunch = it.start < ls && it.end > le;
+      if (crossesLunch) lunchInserted = true;
+
+      html += `<div class="mTsItem" data-ts-row="${esc(it.row.name)}">
+        <div class="mTsTimeCol">
+          <span>${clk(it.start)}</span>
+          <small>ถึง ${clk(it.end)}</small>
+        </div>
+        <div class="mTsCard ${it.row.type}">
+          <div class="mTsCardHead">
+            <b>${esc(it.row.name)}</b>
+            <span>${it.h.toFixed(1)} ชม.</span>
+          </div>
+          <div class="mTsCardDesc">${esc(it.text)}</div>
+          ${crossesLunch ? `<span class="mTsLunchTag">🍽 เว้นพักเที่ยง ${clk(ls)}–${clk(le)}</span>` : ''}
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+
+    const lastEnd = items[items.length - 1].end;
+    html += `<div class="mTsSummary">
+      <div>ปกติ <b>${normalH.toFixed(1)} ชม.</b> • OT <b style="color:${otH > 0 ? 'var(--ot)' : '#153b60'}">${otH.toFixed(1)} ชม.</b></div>
+      <div>เลิกงาน <b>${clk(lastEnd)}</b></div>
+    </div>`;
+  }
+
+  $('#mBody').innerHTML = html;
+
+  const tsAddBtn = $('#mTsAddBtn');
+  if (tsAddBtn) tsAddBtn.onclick = () => openTaskModal(d, null);
+
+  document.querySelectorAll('.mTsItem[data-ts-row]').forEach(el => {
+    el.onclick = () => openTaskModal(d, el.dataset.tsRow);
+  });
+
+  const copyBtn = $('#mCopyTsBtn');
+  if (copyBtn) {
+    copyBtn.onclick = async () => {
+      const lines = [
+        `TimeSheet ${formatThaiFullDate(d)}`,
+        ...items.map(it => `${clk(it.start)}-${clk(it.end)} [${it.row.name}] ${it.text}`),
+        `รวมปกติ ${normalH.toFixed(1)} ชม. | OT ${otH.toFixed(1)} ชม.`
+      ];
+      const text = lines.join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('คัดลอก TimeSheet วันนี้แล้ว 📋');
+      } catch (_) {
+        prompt('คัดลอกข้อความ TimeSheet:', text);
+      }
+    };
+  }
+}
+
+function renderMobileWeek(ds) {
+  const todayStr = fmt(new Date());
+  let html = '<div class="mWeekList">';
+  ds.forEach(d => {
+    const q = st(d);
+    const isOff = off(d);
+    const dayRows = isOff ? [] : S.rows.filter(r => (S.data[d]?.[r.name] || '').trim());
+    const nH = isOff ? 0 : dayRows.filter(r => r.type !== 'ot').reduce((s, r) => s + hrs(S.data[d][r.name]), 0);
+    const oH = isOff ? 0 : dayRows.filter(r => r.type === 'ot').reduce((s, r) => s + hrs(S.data[d][r.name]), 0);
+    let cls = 'mWeekDayCard';
+    if (d === todayStr) cls += ' isToday';
+    if (q === 'Weekend') cls += ' isWeekend';
+    else if (q === 'Annual Holiday') cls += ' isHoliday';
+
+    const statusBadge = q === 'Annual Holiday'
+      ? `🎉 ${esc(S.holidays[d] || 'Annual Holiday')}`
+      : q === 'Weekend' ? '🌴 Weekend'
+      : q === 'Leave' ? '📝 Leave'
+      : `ปกติ ${nH.toFixed(1)} ชม.${oH > 0 ? ` • OT ${oH.toFixed(1)}` : ''}`;
+
+    html += `<div class="${cls}" data-jump-day="${d}">
+      <div class="mWeekDayTop">
+        <b>${formatThaiFullDate(d)}</b>
+        <span class="mWeekDayHrs">${statusBadge}</span>
+      </div>`;
+    if (!isOff && dayRows.length) {
+      html += '<div class="mWeekDayItems">';
+      dayRows.forEach(r => {
+        html += `<div class="mWeekMiniTask ${r.type}"><b>${esc(r.name)}:</b> <span>${esc(S.data[d][r.name])}</span></div>`;
+      });
+      html += '</div>';
+    } else if (!isOff) {
+      html += '<div style="margin-top:5px;font-size:12px;color:#7a8b9c">ยังไม่มีงาน — แตะเพื่อเพิ่ม</div>';
+    }
+    html += '</div>';
+  });
+  html += '</div>';
+
+  const noteVal = (S.notes[S.start] || '').trim();
+  html += `<div class="mWeekNoteCard" id="mWeekNoteCard">
+    <b>📝 Note ประจำสัปดาห์</b>
+    <p>${noteVal ? esc(noteVal) : 'ยังไม่มีบันทึก — แตะเพื่อเขียน Note ประจำสัปดาห์'}</p>
+  </div>`;
+
+  $('#mBody').innerHTML = html;
+
+  document.querySelectorAll('.mWeekDayCard[data-jump-day]').forEach(c => {
+    c.onclick = () => {
+      mDay = c.dataset.jumpDay;
+      mTab = 'plan';
+      renderMobile(days());
+    };
+  });
+  const noteCard = $('#mWeekNoteCard');
+  if (noteCard) noteCard.onclick = openNotes;
+}
+
+function updateTaskHoursPreview() {
+  const v = $('#mTaskText').value.trim();
+  const h = hrs(v);
+  const el = $('#mHrsPreview');
+  document.querySelectorAll('.mHrChip').forEach(btn => {
+    btn.classList.toggle('selected', h > 0 && hrs(btn.dataset.hr) === h);
+  });
+  if (!v) {
+    el.className = 'mHrsPreview';
+    el.textContent = 'คำนวณชั่วโมง: 0.0 ชม. (ตัวอย่าง: 1hr-รายละเอียดงาน)';
+  } else if (h > 0) {
+    el.className = 'mHrsPreview';
+    el.textContent = `✓ ระบบคำนวณเวลาได้: ${h.toFixed(1)} ชั่วโมง`;
+  } else {
+    el.className = 'mHrsPreview warn';
+    el.textContent = '⚠ ยังไม่พบจำนวนชั่วโมง — กดปุ่มชั่วโมงด่วนด้านบน หรือพิมพ์นำหน้า เช่น 1hr-';
+  }
+}
+
+function openTaskModal(d, rowName, isNewForSpecificRow = false) {
+  if (off(d)) {
+    showToast('วันนี้เป็นวันหยุด เปลี่ยนสถานะเป็น Working ก่อนเพิ่มงาน');
+    return;
+  }
+  if (!S.rows.length) {
+    showToast('กรุณาเพิ่มแถวงานก่อน');
+    promptAddRow();
+    return;
+  }
+  const existingVal = rowName ? (S.data[d]?.[rowName] || '') : '';
+  const isEditing = !!(rowName && existingVal && !isNewForSpecificRow);
+  mEditCtx = { date: d, origRow: isEditing ? rowName : null };
+
+  $('#mTaskModalTitle').textContent = isEditing ? 'แก้ไขงาน' : 'เพิ่มงานใหม่';
+  $('#mTaskModalDate').textContent = formatThaiFullDate(d);
+
+  // Populate row select
+  const sel = $('#mTaskRow');
+  sel.innerHTML = S.rows.map(r => {
+    const busy = !!(S.data[d]?.[r.name] || '').trim();
+    const tag = busy ? (isEditing && r.name === rowName ? ' (แถวปัจจุบัน)' : ' (มีงานแล้ว)') : ' (ว่าง)';
+    return `<option value="${esc(r.name)}">${esc(r.name)}${tag}</option>`;
+  }).join('');
+
+  if (rowName && S.rows.some(r => r.name === rowName)) {
+    sel.value = rowName;
+  } else {
+    const firstEmpty = S.rows.find(r => !(S.data[d]?.[r.name] || '').trim());
+    sel.value = firstEmpty ? firstEmpty.name : (S.rows[0]?.name || '');
+  }
+
+  $('#mTaskText').value = isEditing ? existingVal : '';
+  $('#mTaskDel').style.display = isEditing ? 'inline-block' : 'none';
+  checkTaskRowWarn();
+  updateTaskHoursPreview();
+
+  closeAllOverlays(false);
+  $('#shade').classList.add('open');
+  $('#taskModal').classList.add('open');
+  if (isEditing) {
+    setTimeout(() => {
+      if ($('#taskModal').classList.contains('open') && document.activeElement === document.body) {
+        const ta = $('#mTaskText');
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+      }
+    }, 180);
+  }
+}
+
+function checkTaskRowWarn() {
+  if (!mEditCtx) return;
+  const targetRow = $('#mTaskRow').value;
+  const hasExisting = !!(S.data[mEditCtx.date]?.[targetRow] || '').trim();
+  const willOverwrite = hasExisting && targetRow !== mEditCtx.origRow;
+  $('#mTaskRowWarn').style.display = willOverwrite ? 'block' : 'none';
+}
+
+function closeAllOverlays(hideShade = true) {
+  $('#drawer').classList.remove('open');
+  $('#notes').classList.remove('open');
+  $('#taskModal').classList.remove('open');
+  if (hideShade) $('#shade').classList.remove('open');
+}
+
+function openNotes() {
+  const isOpen = $('#notes').classList.contains('open');
+  if (isOpen) {
+    closeAllOverlays();
+    return;
+  }
+  closeAllOverlays(false);
+  $('#notes').classList.add('open');
+  if (getActiveMode() === 'mobile') $('#shade').classList.add('open');
+}
+
+function promptAddRow() {
+  const n = prompt('ชื่อแถวใหม่ (เช่น Update 5 หรือ OT 3)');
+  if (!n || !n.trim()) return;
+  const trimmed = n.trim();
+  if (S.rows.some(r => r.name === trimmed)) {
+    alert('มีแถวชื่อ "' + trimmed + '" อยู่แล้ว');
+    return;
+  }
+  const t = prompt('ประเภทสีแถว (พิมพ์ pre, service, update หรือ ot)', 'update');
+  const validType = ['pre', 'service', 'update', 'ot'].includes((t || '').trim().toLowerCase()) ? t.trim().toLowerCase() : 'update';
+  S.rows.push({ name: trimmed, type: validType });
+  save();
+  drawRowsList();
+  render();
+  showToast('เพิ่มแถว "' + trimmed + '" แล้ว');
+}
+
+function drawRowsList() {
+  const el = $('#rlist');
+  if (!el) return;
+  el.innerHTML = S.rows.map(r =>
+    `<div class="hi">
+      <span style="display:inline-flex;align-items:center;gap:7px"><i class="rowDot" style="background:var(--${r.type})"></i>${esc(r.name)} <small style="color:#78899a">(${esc(r.type)})</small></span>
+      <button type="button" class="rd" data-r="${esc(r.name)}" style="padding:2px 8px;color:#c62828">×</button>
+    </div>`
+  ).join('') || '<div style="padding:8px">ไม่มีแถวงาน</div>';
+  el.querySelectorAll('.rd').forEach(b => {
+    b.onclick = () => {
+      const n = b.dataset.r;
+      if (confirm('ลบแถว "' + n + '" และข้อมูลงานในแถวนี้ทั้งหมด?')) {
+        S.rows = S.rows.filter(x => x.name !== n);
+        Object.values(S.data).forEach(d => delete d[n]);
+        save();
+        drawRowsList();
+        render();
+      }
+    };
+  });
 }
 
 function bind() {
@@ -652,6 +1572,9 @@ function stats() {
   $('#normal').textContent = n.toFixed(1);
   $('#oth').textContent = o.toFixed(1);
   $('#count').textContent = c;
+  if ($('#mNormal')) $('#mNormal').textContent = n.toFixed(1) + ' ชม.';
+  if ($('#mOth')) $('#mOth').textContent = o.toFixed(1) + ' ชม.';
+  if ($('#mCount')) $('#mCount').textContent = c + ' งาน';
 }
 
 function wn(d) {
@@ -666,11 +1589,15 @@ function fromW(y, w) {
 }
 function syncNav() {
   const d = date(S.start);
-  $('#year').value = d.getFullYear();
-  $('#weekno').value = wn(d);
+  const y = d.getFullYear(), w = wn(d);
+  $('#year').value = y;
+  $('#weekno').value = w;
+  if ($('#mYear')) $('#mYear').value = y;
+  if ($('#mWeekno')) $('#mWeekno').value = w;
 }
 
 function openSet() {
+  $('#viewModeSel').value = viewModePref;
   $('#apiUrlIn').value = CFG.API_URL || '';
   $('#apiTokenIn').value = CFG.API_TOKEN || '';
   $('#sheetIdIn').value = CFG.SHEET_ID || '';
@@ -690,7 +1617,9 @@ function openSet() {
   $('#titlein').value = S.texts.title;
   $('#subin').value = S.texts.sub;
   $('#rowh').value = S.sizes.row;
+  drawRowsList();
   drawH();
+  closeAllOverlays(false);
   $('#drawer').classList.add('open');
   $('#shade').classList.add('open');
 }
@@ -710,44 +1639,167 @@ function drawH() {
   });
 }
 
-for (let y = 2025; y <= 2030; y++) $('#year').add(new Option(y, y));
-for (let w = 1; w <= 53; w++) $('#weekno').add(new Option('สัปดาห์ ' + w, w));
+for (let y = 2025; y <= 2030; y++) {
+  $('#year').add(new Option(y, y));
+  $('#mYear').add(new Option(y, y));
+}
+for (let w = 1; w <= 53; w++) {
+  $('#weekno').add(new Option('สัปดาห์ ' + w, w));
+  $('#mWeekno').add(new Option('สัปดาห์ ' + w, w));
+}
 
-$('#prev').onclick = () => { S.start = add(S.start, -7); save(false); render(); };
-$('#next').onclick = () => { S.start = add(S.start, 7); save(false); render(); };
-$('#today').onclick = () => { S.start = monday(new Date()); save(false); render(); };
-$('#go').onclick = () => { S.start = fromW(+$('#year').value, +$('#weekno').value); save(false); render(); };
+// Mode switcher bindings
+document.querySelectorAll('.modeBtn').forEach(b => {
+  b.onclick = () => setViewMode(b.dataset.mode, true);
+});
+$('#viewModeSel').onchange = e => setViewMode(e.target.value, true);
+
+let lastAutoMode = getActiveMode();
+window.addEventListener('resize', () => {
+  if (viewModePref !== 'auto') return;
+  const nextMode = getActiveMode();
+  if (nextMode !== lastAutoMode) {
+    lastAutoMode = nextMode;
+    applyViewMode(true, false);
+  }
+});
+
+// Desktop nav bindings
+$('#prev').onclick = () => { S.start = add(S.start, -7); if (mDay) mDay = add(mDay, -7); save(false); render(); };
+$('#next').onclick = () => { S.start = add(S.start, 7); if (mDay) mDay = add(mDay, 7); save(false); render(); };
+$('#today').onclick = () => { const t = fmt(new Date()); S.start = monday(t); mDay = t; save(false); render(); };
+$('#go').onclick = () => { S.start = fromW(+$('#year').value, +$('#weekno').value); mDay = S.start; save(false); render(); };
 $('#reloadBtn').onclick = () => loadFromSheets();
-$('#reloadDrawer').onclick = () => { $('#drawer').classList.remove('open'); $('#shade').classList.remove('open'); loadFromSheets(); };
+$('#reloadDrawer').onclick = () => { closeAllOverlays(); loadFromSheets(); };
+$('#addrow').onclick = promptAddRow;
+$('#addRowDrawer').onclick = promptAddRow;
 
-$('#addrow').onclick = () => {
-  const n = prompt('ชื่อแถวใหม่ (เช่น Update 5 หรือ OT 3)');
-  if (!n || !n.trim()) return;
-  const t = prompt('ประเภทสีแถว (พิมพ์ pre, service, update หรือ ot)', 'update');
-  const validType = ['pre', 'service', 'update', 'ot'].includes((t || '').trim().toLowerCase()) ? t.trim().toLowerCase() : 'update';
-  S.rows.push({ name: n.trim(), type: validType });
-  save();
-  render();
+// Mobile nav bindings
+$('#mPrev').onclick = () => { S.start = add(S.start, -7); if (mDay) mDay = add(mDay, -7); save(false); render(); };
+$('#mNext').onclick = () => { S.start = add(S.start, 7); if (mDay) mDay = add(mDay, 7); save(false); render(); };
+$('#mToday').onclick = () => { const t = fmt(new Date()); S.start = monday(t); mDay = t; if (mTab === 'week') mTab = 'plan'; save(false); render(); showToast('ไปที่วันนี้แล้ว'); };
+$('#mWeekPick').onclick = () => $('#mWeekJump').classList.toggle('open');
+$('#mGo').onclick = () => { S.start = fromW(+$('#mYear').value, +$('#mWeekno').value); mDay = S.start; $('#mWeekJump').classList.remove('open'); save(false); render(); };
+$('#mSyncBtn').onclick = () => loadFromSheets();
+$('#mAddRowBtn').onclick = () => { $('#mWeekJump').classList.remove('open'); promptAddRow(); };
+$('#mPrintBtn').onclick = () => { $('#mWeekJump').classList.remove('open'); print(); };
+$('#mNoteBtn').onclick = openNotes;
+$('#mSetBtn').onclick = openSet;
+$('#mBannerCfg').onclick = openSet;
+
+document.querySelectorAll('.mNavBtn[data-mtab]').forEach(b => {
+  b.onclick = () => {
+    mTab = b.dataset.mtab;
+    renderMobile(days());
+  };
+});
+
+$('#mQuickAdd').onclick = () => {
+  if (mTab === 'week') mTab = 'plan';
+  openTaskModal(mDay, null);
 };
 
-$('#noteBtn').onclick = () => $('#notes').classList.toggle('open');
-$('#closeNote').onclick = () => $('#notes').classList.remove('open');
-$('#noteText').oninput = e => { S.notes[S.start] = e.target.value; save(); };
+// Swipe left/right to switch day in mobile mode
+let touchStartX = 0, touchStartY = 0;
+$('#mBody').addEventListener('touchstart', e => {
+  if (e.touches.length !== 1) return;
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+$('#mBody').addEventListener('touchend', e => {
+  if (mTab === 'week' || !e.changedTouches.length) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+    const nextD = add(mDay, dx < 0 ? 1 : -1);
+    mDay = nextD;
+    S.start = monday(nextD);
+    save(false);
+    render();
+  }
+}, { passive: true });
+
+// Task modal bindings
+$('#mTaskRow').onchange = checkTaskRowWarn;
+$('#mTaskText').oninput = updateTaskHoursPreview;
+$('#mQuickHrs').addEventListener('click', e => {
+  const btn = e.target.closest('.mHrChip');
+  if (!btn) return;
+  const prefix = btn.dataset.hr;
+  const ta = $('#mTaskText');
+  const cur = ta.value.trimStart();
+  const cleaned = cur.replace(/^([\d.]+\s*hr\s*[-–:]?\s*|[\d.]+\/\s*)/i, '');
+  ta.value = prefix + cleaned;
+  updateTaskHoursPreview();
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+});
+
+$('#mTaskSave').onclick = () => {
+  if (!mEditCtx) return;
+  const d = mEditCtx.date;
+  const targetRow = $('#mTaskRow').value;
+  const val = $('#mTaskText').value.trim();
+  if (!targetRow) return;
+  if (!val) {
+    if (mEditCtx.origRow && S.data[d]) {
+      delete S.data[d][mEditCtx.origRow];
+      save();
+      closeAllOverlays();
+      render();
+      showToast('ลบงานแล้ว');
+    } else {
+      alert('กรุณากรอกรายละเอียดงาน');
+    }
+    return;
+  }
+  S.data[d] ??= {};
+  if (mEditCtx.origRow && mEditCtx.origRow !== targetRow) {
+    delete S.data[d][mEditCtx.origRow];
+  }
+  S.data[d][targetRow] = val;
+  save();
+  closeAllOverlays();
+  render();
+  showToast('บันทึกงานแล้ว ✓');
+};
+
+$('#mTaskDel').onclick = () => {
+  if (!mEditCtx || !mEditCtx.origRow) return;
+  if (confirm(`ลบงานในแถว "${mEditCtx.origRow}" ของวันนี้?`)) {
+    if (S.data[mEditCtx.date]) delete S.data[mEditCtx.date][mEditCtx.origRow];
+    save();
+    closeAllOverlays();
+    render();
+    showToast('ลบงานแล้ว');
+  }
+};
+
+$('#mTaskClose').onclick = $('#mTaskCancel').onclick = () => closeAllOverlays();
+
+// Notes & Drawer bindings
+$('#noteBtn').onclick = openNotes;
+$('#closeNote').onclick = () => closeAllOverlays();
+$('#noteText').oninput = e => {
+  S.notes[S.start] = e.target.value;
+  if ($('#mNoteBtn')) $('#mNoteBtn').classList.toggle('hasNote', !!e.target.value.trim());
+  save();
+};
 
 $('#setBtn').onclick = openSet;
 $('#bannerCfg').onclick = openSet;
-$('#close').onclick = $('#shade').onclick = () => {
-  $('#drawer').classList.remove('open');
-  $('#shade').classList.remove('open');
-};
+$('#close').onclick = $('#shade').onclick = () => closeAllOverlays();
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeAllOverlays();
+});
 
 $('#saveConn').onclick = () => {
   CFG.API_URL = $('#apiUrlIn').value.trim();
   CFG.API_TOKEN = $('#apiTokenIn').value.trim();
   CFG.SHEET_ID = $('#sheetIdIn').value.trim() || DEFAULT_CONFIG.SHEET_ID;
   localStorage.setItem(CFG_KEY, JSON.stringify(CFG));
-  $('#drawer').classList.remove('open');
-  $('#shade').classList.remove('open');
+  closeAllOverlays();
   loadFromSheets();
 };
 
@@ -782,6 +1834,7 @@ $('#import').onchange = e => {
       S = mergeState(JSON.parse(r.result));
       save();
       render();
+      showToast('นำเข้าข้อมูล JSON สำเร็จ');
     } catch {
       alert('ไฟล์ JSON ไม่ถูกต้อง');
     }
@@ -789,6 +1842,7 @@ $('#import').onchange = e => {
   if (e.target.files[0]) r.readAsText(e.target.files[0]);
 };
 
+applyViewMode(false, false);
 render();
 loadFromSheets();
 </script>
